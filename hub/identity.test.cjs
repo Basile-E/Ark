@@ -71,3 +71,42 @@ test('AppID direct, dédoublonnage, cache par jeu et correction persistante',asy
   assert.equal((await fn(null,'Demo','auto','620','A')).id,'730');
   assert.equal(calls,4);
 });
+test('Liens IGDB persistants, transmis par le serveur sans modifier arkGameId',async t=>{
+  const {root,write}=await fixture(t);
+  await write('Jeux/Portal/Portal.exe');
+  await write('Jeux/Portal/steam_appid.txt','620');
+  const create=require('../server/api.cjs').create;
+  let api=await create(root,0);
+  const old=global.fetch;
+  t.after(async()=>{global.fetch=old;await api.close()});
+  let calls=0;
+  global.fetch=async url=>{
+    calls++;
+    assert.equal(url.hostname,'query.wikidata.org');
+    assert.ok(!url.href.includes('Portal'));
+    return Response.json({results:{bindings:[{key:{value:'P1733:620'},game:{value:'http://www.wikidata.org/entity/Q279446'},igdb:{value:'portal-2'},num:{value:'72'}}]}});
+  };
+  const s=await api.change('add',path.join(root,'Jeux'));
+  await api.change('automatic',s.folders[0]);
+  assert.equal((await api.change('database')).linked,1);
+  await api.close();
+  api=await create(root,0);
+  await api.change('scan');
+  const state=await api.change('database');
+  const [game]=(await catalogue(state.urls[0],state.key)).games;
+  assert.equal(calls,1);
+  assert.equal(game.arkGameId,s.games[0].arkGameId);
+  assert.deepEqual(game.externalIds,{steam:'620',wikidata:'Q279446',igdb:'portal-2',igdbId:'72'});
+});
+test('IGDB manuel, GOG et refus des résultats ambigus',async t=>{
+  const db=require('./database.cjs');
+  assert.equal(db.manual('https://www.igdb.com/games/portal-2'),'P5794:portal-2');
+  assert.equal(db.manual('72'),'P9043:72');
+  assert.throws(()=>db.manual('https://example.org/'));
+  const key=db.source({gog:'123'});
+  assert.equal(key,'P12727:123');
+  const old=global.fetch;
+  t.after(()=>{global.fetch=old});
+  global.fetch=async()=>Response.json({results:{bindings:['Q1','Q2'].map(value=>({key:{value:key},game:{value}}))}});
+  assert.equal((await db.resolve([key])).size,0);
+});

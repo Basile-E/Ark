@@ -2,11 +2,25 @@
 
 Ce fichier est la source de vérité pour le développement d'Ark. L'agent de build doit le consulter avant chaque fonctionnalité et le mettre à jour après une implémentation validée.
 
-**Version courante — v0.7.4 · 27 décembre 2026**
+**Version courante — v0.7.5 · 27 décembre 2026**
 
 ## Coordination
 
 Le fichier `roadmap.md` à la racine de Basile-E/Ark fait le lien entre planification et développement. La planification propose les priorités et les dépendances. Avant chaque fonctionnalité, l’agent de construction lit ce fichier et vérifie l’existant. Après validation, il met à jour le suivi dans le même commit que le code, y compris pour un ajout hors planning. Il laisse les parties incomplètes ouvertes avec une prochaine cible.
+
+### Référence commune
+
+La [roadmap de la branche main](https://github.com/Basile-E/Ark/blob/main/roadmap.md) est l’unique document à modifier. Le plan GameHub v0.3.1 est une archive. Ses numéros étaient des objectifs. Les livraisons ci-dessous décrivent ce qui est réellement disponible.
+
+| Chantier du plan GameHub | Déjà livré dans Ark | Prochaine cible |
+|---|---|---|
+| v0.4 · Bibliothèque | Fiches, file de transferts, états, identité Ark et liens IGDB | v0.8 · Métadonnées partagées et corrections |
+| v0.5 · Import | Fichiers et dossiers envoyés depuis le client | v0.9 · Formats consoles et reprise des envois |
+| v0.6 · Téléchargements | File locale et transferts privés | v0.10 · File unifiée et pilotage du serveur |
+| Serveur et NAS | Serveur portable et mises à jour stables | v0.11 · Déploiement, accès et récupération |
+| v0.7 · Émulateurs | Choix d’un EXE Windows seulement | v0.12 · Détection, dépendances et profils |
+| v0.8 · Émulation et recompilation | À développer | v0.13 · Sections et outils |
+| v0.9 · RecompStore | À développer | v0.14 · Catalogue et distribution |
 
 ## Règles de suivi
 
@@ -34,7 +48,7 @@ L’historique v0.1 à v0.4 reprend le guide GameHub et les archives de la premi
 
 ### v0.4 à v0.6.1 — Bibliothèque et mises à jour
 
-- [x] v0.4 · Import d’EXE, installations locales, association du programme, bouton Jouer, filtre par état, fiches Steam avec jaquettes, descriptions, genres, développeurs et dates, correction par AppID.
+- [x] v0.4 · Import d’EXE, installations locales, association du programme, bouton Jouer, distinction Disponible, Téléchargé, Installé et À vérifier, filtre par état, fiches Steam avec jaquettes, descriptions, genres, développeurs et dates, correction par AppID.
   - Tests de correspondance et de l’interface. L’installation reste manuelle. Retirer une fiche locale conserve les fichiers.
 - [x] v0.4 · File de transferts visible, choix de destination, pause, reprise et gestion des erreurs.
   - Tests de file et de téléchargement. File séquentielle en mémoire, destination conservée pour la session.
@@ -43,7 +57,7 @@ L’historique v0.1 à v0.4 reprend le guide GameHub et les archives de la premi
 - [x] v0.6 et v0.6.1 · Noms Ark et Ark Server, bouton de mise à jour serveur, ZIP local ou version stable GitHub avec vérification SHA-256, accès public sans jeton GitHub.
   - Tests des manifestes et de l’intégrité du téléchargement. Un ZIP choisi à la main doit provenir d’une source fiable.
 
-### v0.7 à v0.7.4 — Découverte, échanges et identification
+### v0.7 à v0.7.5 — Découverte, échanges et identification
 
 - [x] v0.7 · Version affichée, détection Steam, GOG, Epic, Unity et Unreal, choix du programme principal, corrections persistantes et masquage.
   - Tests de découverte dont Black Flag et sélection solo. Les jeux ambigus restent à vérifier.
@@ -57,20 +71,30 @@ L’historique v0.1 à v0.4 reprend le guide GameHub et les archives de la premi
   - Contrôle des archives, détection GitHub et lancement Mac. La version précédente est conservée.
 - [x] v0.7.4 · Identifiant interne `arkGameId` séparé du paquet, manifestes Steam, GOG et Epic, lecture de `steam_appid.txt`, identifiants transmis au client et conservés lors du téléchargement.
   - Tests des deux scanners, du catalogue, des homonymes et du changement de contenu. Sans identifiant externe, la clé dépend de l’emplacement.
-- [x] v0.7.4 · Fiches Steam par AppID, cache par jeu, dédoublonnage, lecture locale prioritaire et trois chargements réseau en parallèle au maximum.
+- [x] v0.7.4 · Fiches Steam par AppID, cache par jeu, dédoublonnage, lecture locale prioritaire et file de tâches en arrière-plan et trois chargements réseau en parallèle au maximum.
   - Tests avec réponses simulées, correction manuelle et cache après renommage. La recherche par titre subsiste sans AppID. Les identifiants Epic et GOG ne donnent pas de correspondance Steam automatique.
 - [x] v0.7.4 · Roadmap partagée et règles de suivi intégrées au dépôt.
   - Comparaison avec la roadmap initiale et les livraisons. Les numéros futurs sont des cibles révisables.
 
-**Validation v0.7.4** — 37 tests Node et parcours Electron sur Mac Apple Silicon. Paquet Windows contrôlé par extraction, sans exécution native. Windows, Linux, Mac Intel et Steam Deck restent à tester sur appareil. Aucun débit Steam réel garanti.
+- [x] v0.7.5 · Association de chaque `arkGameId` éligible à Wikidata et IGDB par identifiant Steam ou GOG. Résolution par lots sur demande, stockage serveur et diffusion dans le catalogue. Association manuelle par URL ou numéro IGDB dans Ark.
+  - Test réel sur Portal 2 (Steam 620, Wikidata Q279446, IGDB 72), tests automatisés de persistance, transmission et rejet des ambiguïtés. Les corrections manuelles sont locales. Couverture variable selon Wikidata, correspondance GOG testée avec données simulées.
+
+- [x] v0.7.5 · Contrôle des dépendances ZIP avant publication et fusion du plan GameHub.
+  - Le contrôle rejette le paquet Windows v0.7.4 et accepte les deux archives v0.7.5. Depuis Windows v0.7.4, extraire manuellement le nouveau ZIP dans un dossier vide.
+
+**Validation v0.7.5** — 39 tests Node et parcours Electron sur Mac Apple Silicon. Paquet Windows contrôlé par extraction, sans exécution native. Windows, Linux, Mac Intel et Steam Deck restent à tester sur appareil. Aucun débit Steam réel garanti.
 
 ## Prochaines versions
 
 ### v0.8 — Métadonnées et bibliothèque (reprise du plan v0.4)
 
-- [ ] Conserver les identifiants locaux après déplacement et gérer les correspondances entre boutiques.
+**Objectif de validation** — associer un jeu sur le serveur, vérifier sa fiche sur deux clients puis retrouver la correction après redémarrage, sans nouvelle recherche par titre.
+
+- [ ] Conserver l’identité d’un jeu sans manifeste après déplacement.
+- [ ] Relier les éditions Steam, GOG et Epic au même jeu quand les sources le confirment.
 - [ ] Compléter les identifiants PC par ceux des consoles et projets de recompilation.
-- [ ] Stocker les correspondances et les métadonnées côté serveur.
+- [ ] Compléter les correspondances serveur par le stockage des métadonnées et jaquettes.
+- [ ] Ajouter une source complémentaire pour les jeux absents de Wikidata.
 - [ ] Compléter le cache et la limitation existants par des tentatives automatiques et une reprise persistante.
 - [ ] Afficher la confiance de l'identification.
 - [ ] Partager la validation manuelle des correspondances entre appareils.
@@ -80,7 +104,8 @@ L’historique v0.1 à v0.4 reprend le guide GameHub et les archives de la premi
 ### v0.9 — Import et formats multiplateformes (plan v0.5)
 
 - [ ] Compléter la progression et la vérification des envois par la vitesse, la pause et la reprise.
-- [ ] Détecter les doublons par contenu et permettre au client de choisir parmi les bibliothèques autorisées.
+- [ ] Détecter les doublons par contenu.
+- [ ] Permettre au client de choisir parmi les bibliothèques autorisées.
 - [ ] Option « Déplacer vers le serveur » avec suppression locale après confirmation.
 - [ ] Détecter les ROMs et formats rétro.
 - [ ] Détecter NSP, NSZ, XCI et XCZ pour Nintendo Switch.
@@ -102,7 +127,7 @@ Le module de transfert privé d’Ascendara est déjà réutilisé. Le gestionna
 - [ ] Ajouter historique et reprise après redémarrage.
 - [ ] Télécharger directement sur le client ou demander au serveur de télécharger.
 - [ ] Gérer les sources externes et les sources privées compatibles.
-- [ ] Afficher les erreurs détaillées et les actions de reprise.
+- [ ] Étendre les erreurs détaillées et les actions de reprise aux téléchargements externes et aux envois.
 - [ ] Ajouter la gestion à distance des téléchargements du serveur.
 - [ ] Séparer les sources autorisées des fichiers importés par l'utilisateur.
 
@@ -133,7 +158,7 @@ Le module de transfert privé d’Ascendara est déjà réutilisé. Le gestionna
 - [ ] Détecter et proposer l'émulateur adapté pour Windows, Linux, macOS et Steam Deck.
 - [ ] Ajouter installation et désinstallation propres.
 - [ ] Ajouter installation des redistribuables avec confirmation explicite.
-- [ ] Ajouter le bouton Jouer avec profil et arguments de lancement.
+- [ ] Étendre le bouton Jouer aux profils et aux arguments de lancement.
 
 ### v0.13 — Sections Emulation et Recompilation
 
@@ -164,13 +189,13 @@ Le module de transfert privé d’Ascendara est déjà réutilisé. Le gestionna
 
 ## v1.0 — Ark personnel complet
 
-- [ ] Launcher personnalisé avec identité Ark complète.
+- [ ] Finaliser le launcher Ark et uniformiser les noms visibles avant la refonte graphique post-v1.
 - [ ] Bibliothèque universelle PC, Mac, Linux, consoles et recompilations.
 - [ ] Installation en un clic depuis Ark Server.
 - [ ] Synchronisation des sauvegardes entre appareils.
 - [ ] Suivi de l'état d'installation sur chaque appareil.
-- [ ] Mode manette et interface TV.
-- [ ] Fonctionnement hors connexion pour les jeux déjà installés.
+- [ ] Mode manette et interface TV (mode Big Picture).
+- [ ] Vérifier le lancement hors connexion de chaque type de jeu installé, au-delà de la bibliothèque locale Windows.
 - [ ] Gestion des versions, DLC et correctifs.
 - [ ] Documentation utilisateur et procédure de récupération.
 
@@ -178,18 +203,16 @@ Le module de transfert privé d’Ascendara est déjà réutilisé. Le gestionna
 
 - [ ] Fournir un véritable installateur Ark qui place l’application dans Applications sur Mac et crée un raccourci sous Windows.
 - [ ] Mettre Ark à jour sur place en remplaçant l’ancienne version après vérification, avec restauration en cas d’échec.
-- [ ] Renommer tous les éléments visibles GameHub en Ark.
+- [ ] Vérifier les derniers libellés GameHub et les remplacer par Ark dans les écrans et outils annexes.
 - [ ] Définir le logo, les couleurs et l'identité visuelle Ark.
 - [ ] Ajouter une suite de tests multiplateforme.
 - [ ] Signer les exécutables Windows et macOS.
 - [ ] Ajouter des logs consultables et un mode diagnostic exportable.
-
 
 ## Idées à planifier
 
 - [ ] Synchronisation avancée des sauvegardes avec résolution de conflits.
 - [ ] Installation à distance depuis un autre appareil.
 - [ ] Builds différentielles pour économiser la bande passante.
-- [ ] Mode Big Picture.
 - [ ] Partage contrôlé avec d'autres utilisateurs du réseau.
 - [ ] Plugins pour ajouter de nouvelles plateformes et sources.

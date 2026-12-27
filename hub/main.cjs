@@ -15,6 +15,18 @@ app.whenReady().then(async()=>{
   });
   const personal=await require('./personal.cjs').setup(win);
   require('./meta.cjs').register(path.join(app.getPath('userData'),'covers'),ipcMain);
+  const db=require('./database.cjs');
+  ipcMain.handle('hub:database',async(_,value,ids)=>{
+    const key=value?db.manual(value):db.source(ids);
+    if(!key)throw Error('Indique le lien IGDB ou son numéro.');
+    const match=(await db.resolve([key])).get(key);
+    if(!match?.igdb)throw Error('Aucune fiche IGDB unique dans Wikidata. Vérifie le lien ou le numéro.');
+    return match;
+  });
+  ipcMain.handle('hub:openIGDB',(_,id)=>{
+    if(typeof id!=='string'||!/^[a-z0-9][a-z0-9-]{0,179}$/.test(id))throw Error('Lien IGDB invalide');
+    return require('electron').shell.openExternal('https://www.igdb.com/games/'+id);
+  });
   let session,active;
   const destinations=new Map();
   ipcMain.handle('hub:destination',async()=>{

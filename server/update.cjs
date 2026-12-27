@@ -1,6 +1,6 @@
 const path=require('node:path');
 const fs=require('node:fs/promises');
-const version='0.7.4';
+const version='0.7.5';
 function newer(candidate,current=version){
   if(!/^\d+\.\d+\.\d+$/.test(candidate))return false;
   const a=candidate.split('.').map(Number),b=current.split('.').map(Number);

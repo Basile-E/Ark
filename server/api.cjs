@@ -36,7 +36,7 @@ async function create(dir,port=47821,onUpload=()=>{}) {
   function publicGames(){
     return games.map(g=>{
       const e=index.get(g.id);
-      return {...g,name:cfg.preferences[e.identity]?.name||g.name,review:e.uncertain&&!e.confirmed,shared:allowed(e)};
+      return {...g,externalIds:{...g.externalIds,...cfg.links?.[g.arkGameId]},name:cfg.preferences[e.identity]?.name||g.name,review:e.uncertain&&!e.confirmed,shared:allowed(e)};
     });
   }
   function state(){
@@ -135,6 +135,19 @@ async function create(dir,port=47821,onUpload=()=>{}) {
     busy=true;
     const before=structuredClone(cfg);
     try {
+      if(action==='database'){
+        const db=require('../hub/database.cjs');
+        const targets=games.filter(g=>!cfg.preferences[index.get(g.id).identity]?.hidden&&!cfg.links?.[g.arkGameId]?.igdb);
+        const keys=[...new Set(targets.map(g=>db.source(g.externalIds)).filter(Boolean))];
+        const found=await db.resolve(keys);
+        cfg.links??={};
+        for(const game of targets){
+          const ids=found.get(db.source(game.externalIds));
+          if(ids)cfg.links[game.arkGameId]=ids;
+        }
+        await save();
+        return {...state(),linked:found.size,requested:keys.length};
+      }
       if(action==='automatic'){
         if(!cfg.folders.includes(value))throw Error('Bibliothèque inconnue');
         cfg.automatic=cfg.automatic.includes(value)?cfg.automatic.filter(f=>f!==value):[...cfg.automatic,value];

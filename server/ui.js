@@ -22,6 +22,7 @@ function show(){
     const row=node('article',''),info=node('span','');
     const line=node('code',g.executable||g.source);
     info.append(node('b',g.name),node('p',g.kind+' · '+g.members.length+' fichier(s)'+(g.shared?' · Partagé':'')),line);
+    if(g.externalIds?.wikidata)info.append(node('p',[g.externalIds.wikidata,g.externalIds.igdb&&'IGDB · '+g.externalIds.igdb,g.externalIds.igdbId].filter(Boolean).join(' · ')));
     if(g.reason)info.append(node('p',g.reason));
     if(g.archiveExe)info.append(node('small','Dans l’archive · '+g.archiveExe));
     const copy=node('button','Copier le chemin');
@@ -108,11 +109,15 @@ async function run(action,value){
       };
       row.append(label,toggle,receive,remove);el('folders').append(row);
     }
+    if(action==='database')el('status').textContent=s.requested?s.linked+' / '+s.requested+' identifiants reliés à Wikidata':'Aucun nouvel identifiant Steam ou GOG à relier';
     games=s.games;show();window.server.ready();
   }catch(e){el('errors').textContent=e.message;el('status').textContent='Erreur'}
   finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false)}
 }
 for(const a of ['pin','add','scan','lan','copy','rotate'])el(a).onclick=()=>run(a);
+el('database').onclick=()=>{
+  if(confirm('Envoyer les identifiants Steam et GOG détectés à Wikidata pour trouver les fiches IGDB ? Les liens seront conservés sur Ark Server et partagés avec les clients.'))run('database');
+};
 el('query').oninput=show;
 run('scan');
 window.server.uploaded(()=>run('state'));

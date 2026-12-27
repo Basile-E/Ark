@@ -8,9 +8,17 @@ REPO = 'Basile-E/Ark'
 def encode(data):
     return json.dumps(data, ensure_ascii=False, indent=2) + '\n'
 
+def verify_dependencies(z,prefix):
+    for package in ('yauzl','pend','fd-slicer','buffer-crc32'):
+        for filename in ('index.js','package.json'):
+            name=prefix+'node_modules/'+package+'/'+filename
+            if not z.read(name).strip():
+                raise ValueError('Dépendance vide dans le ZIP '+name)
+
 def manifest(archive):
     version = json.loads((ROOT/'server/package.json').read_text())['version']
     with zipfile.ZipFile(archive) as z:
+        verify_dependencies(z,'resources/app/')
         pkg = json.loads(z.read('resources/app/package.json'))
         if pkg['name'] != 'ark' or pkg['version'] != version or z.testzip():
             raise ValueError('Version ou archive incorrecte')
@@ -35,6 +43,8 @@ def checksums(data,extras):
     for path in extras:
         if path.name!='Ark-'+data['version']+'-macOS-arm64.zip':
             raise ValueError('Version Mac incorrecte')
+        with zipfile.ZipFile(path) as z:
+            verify_dependencies(z,'Ark.app/Contents/Resources/app/')
         lines.append(hashlib.sha256(path.read_bytes()).hexdigest()+'  '+path.name)
     return '\n'.join(lines)+'\n'
 

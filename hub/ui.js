@@ -19,7 +19,7 @@ function all(){
   const known=new Map(remote.map(g=>[g.id,g]));
   for(const g of local){
     const match=known.get(g.id);
-    if(!g.arkGameId&&match?.arkGameId){
+    if(match?.arkGameId&&(!g.arkGameId||g.arkGameId===match.arkGameId)){
       g.arkGameId=match.arkGameId;g.externalIds=match.externalIds;
     }
   }
@@ -155,8 +155,28 @@ function details(g){
   d.append(node('hr',''));
   const input=node('input','');input.placeholder='ID Steam (facultatif)';input.value=m?.id||g.externalIds?.steam||'';
   if(g.arkGameId){
-    const ids=Object.entries(g.externalIds||{}).map(([k,v])=>k+' '+v).join(' · ');
-    d.append(node('p',ids?'Identifiants détectés · '+ids:'Identifiant local · '+g.arkGameId.slice(4,16)));
+    const storage='database:'+g.arkGameId;
+    const saved=JSON.parse(localStorage.getItem(storage)||'null');
+    const ids={...g.externalIds};
+    if(saved){
+      delete ids.igdbId;
+      Object.assign(ids,saved);
+    }
+    d.append(node('p','Ark · '+g.arkGameId.slice(4,16)+' · '+Object.entries(ids).map(([k,v])=>k+' '+v).join(' · ')));
+    if(ids.igdb)d.append(action('Ouvrir IGDB',()=>api.openIGDB(ids.igdb)));
+    const link=node('input','');
+    link.placeholder='Lien ou numéro IGDB';
+    d.append(link,action('Relier via Wikidata',async()=>{
+      const value=link.value.trim();
+      const source={steam:g.externalIds?.steam||m?.id,gog:g.externalIds?.gog};
+      if(!value&&!source.steam&&!source.gog)throw Error('Indique le lien IGDB ou son numéro.');
+      if(!confirm('Rechercher cet identifiant sur Wikidata et conserver la correspondance sur cet appareil ?'))return;
+      const match=await api.database(value,source);
+      if(!confirm('Associer '+g.name+' à la fiche IGDB « '+match.igdb+' » ?'))return;
+      localStorage.setItem(storage,JSON.stringify(match));
+      if(current===g&&d.open)details(g);
+    }));
+    if(saved)d.append(action('Retirer le lien local',()=>{localStorage.removeItem(storage);details(g)}));
   }
   d.append(input,action('Rechercher sur Steam',async()=>{
     if(!input.value&&!confirm('Rechercher le titre « '+g.name+' » sur Steam ?'))return;

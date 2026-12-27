@@ -1,4 +1,4 @@
-Ark Server 0.7.4 — Windows x64 portable
+Ark Server 0.7.5 — Windows x64 portable
 
 Extraire tout le ZIP. Garder les fichiers ensemble.
 Lancer Ark Server.exe et ajouter un dossier parent de jeux.
@@ -138,3 +138,9 @@ Dans Ark, connecte-toi puis utilise Envoyer au serveur pour choisir un dossier o
 un fichier. Laisse les deux applications ouvertes. Un seul envoi à la fois.
 L’analyse se fait après réception. Recharge le catalogue pour voir les ajouts partagés.
 Dans Ark, Mises à jour prépare la nouvelle version dans un dossier séparé.
+
+Version 0.7.5 — Liens IGDB
+Après analyse, clique sur Relier à IGDB pour rechercher par lots les identifiants
+Steam et GOG via Wikidata. Les liens uniques sont conservés dans le profil serveur.
+Recharge ensuite le catalogue dans Ark. Pour compléter une fiche sur cet appareil,
+saisis le lien ou le numéro IGDB puis clique sur Relier via Wikidata.
