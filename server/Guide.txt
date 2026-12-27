@@ -1,4 +1,4 @@
-Ark Server 0.8.0 — Windows x64 portable
+Ark Server 0.8.1 — Windows x64 portable
 
 Extraire tout le ZIP. Garder les fichiers ensemble.
 Lancer Ark Server.exe et ajouter un dossier parent de jeux.
@@ -157,3 +157,8 @@ Pour télécharger sur le serveur, active Recevoir ici sur le serveur. Dans Tél
 envoie un lien HTTPS direct public sans paramètres. Confirme sur le PC serveur.
 Un seul transfert entrant à la fois. Aucun lancement automatique. Le mode Tout partager
 rend les nouveaux fichiers accessibles aux clients après analyse.
+
+Version 0.8.1 — Composants Ascendara
+Depuis l’accueil, utilise les flèches du carrousel ou les raccourcis Jeux, Transferts
+et NAS. Les trois derniers jeux lancés avec succès depuis Ark sur cet appareil
+apparaissent sur les écrans larges. Les transferts et la connexion restent gérés par Ark.

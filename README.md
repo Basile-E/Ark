@@ -50,3 +50,13 @@ Sous Windows, utiliser les fichiers de la version portable après extraction com
 Le serveur utilise les fichiers de la bibliothèque, les manifestes locaux et les noms des programmes pour préparer le catalogue. « À vérifier » regroupe les résultats ambigus. « Associer un EXE » permet de définir un dossier de jeu et son programme principal. Les archives 7z et RAR nécessitent 7-Zip sur le serveur pour être inspectées. Les corrections locales et les autorisations de partage sont enregistrées séparément.
 
 Les scénarios de découverte sont couverts par [les tests du scanner](server/scanner.test.cjs) et [les tests de découverte](server/discovery.test.cjs). Ils utilisent des fichiers factices et ne lancent aucun jeu.
+
+## Composants React d’Ascendara
+
+Le dossier [interface](interface) reprend des composants et des extraits de [la version 12.4.2 d’Ascendara](https://github.com/Ascendara/ascendara/tree/857a7f8377499a9adc1ff10ccb839fd54ddd8dbb/src) sous [licence MIT](LICENSE-Ascendara.txt), © 2026 tagoWorks.
+
+- Navigation et cartes — `components/Navigation.jsx`, `lib/navigationGeometry.js`, `components/HomeGameCard.jsx` et les primitives de `components/ui`.
+- Accueil et raccourcis — extraits de `pages/Home.jsx` adaptés dans Home et QuickAccess.
+- Thèmes et téléchargements — extraits de `pages/Settings.jsx` et `pages/Downloads.jsx` dans ThemeButton et DownloadCard. L’en-tête des fiches reprend `components/download/DownloadHero.jsx`.
+
+[entry.jsx](interface/entry.jsx) relie les composants aux données et aux commandes d’Ark. Les archives distribuées incluent déjà les fichiers compilés. Pour les régénérer après modification depuis la racine du dépôt, exécuter `npm ci --prefix interface` puis `npm run build --prefix interface`. Inclure `hub/ascendara.js`, `hub/ascendara.css` et `hub/NOTICE.txt` dans le même commit.

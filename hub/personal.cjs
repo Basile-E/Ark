@@ -67,7 +67,7 @@ async function setup(win){
     const proc=require('node:child_process').spawn(exe,[],{cwd:path.dirname(exe),detached:true,stdio:'ignore'});
     await require('node:events').once(proc,'spawn');
     proc.unref();
-    game.exe=exe;await save();
+    game.exe=exe;game.lastPlayed=Date.now();await save();
   });
   return {
     key(address){return data.address===address&&data.secret&&secure()?safeStorage.decryptString(Buffer.from(data.secret,'base64')):''},

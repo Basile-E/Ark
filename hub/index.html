@@ -1,5 +1,5 @@
 <!doctype html><html lang="fr"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'none'; style-src 'self' 'unsafe-inline'">
-<title>Ark · Bibliothèque</title><link rel="stylesheet" href="themes.css"><link rel="stylesheet" href="style.css">
+<title>Ark · Bibliothèque</title><link rel="stylesheet" href="themes.css"><link rel="stylesheet" href="ascendara.css"><link rel="stylesheet" href="style.css">
 <body>
 <header><button id="brand" aria-label="Accueil"><svg width="35" height="32" viewBox="0 0 42 36"><path fill="currentColor" d="M1 34 19 2h5l17 32h-9L21.5 13 10 34zm14 0 6-11 6 11z"/></svg>Ark</button>
 <input type="search" id="search" placeholder="Rechercher un jeu" aria-label="Rechercher un jeu">
@@ -15,7 +15,7 @@
 <button id="choose">Ajouter un dossier local</button><button id="import">Importer un jeu installé</button>
 <h2>Ark Server</h2><button id="openNetwork">Connexion et clé</button><button id="sync">Synchroniser maintenant</button>
 <p>Les favoris et sections des jeux du serveur sont communs aux appareils connectés. Les jeux locaux restent sur cet appareil.</p>
-<h2>Ark · v0.8.0</h2><button id="update">Mises à jour</button>
+<h2>Ark · v0.8.1</h2><button id="update">Mises à jour</button>
 </section>
 <div id="status" role="status"></div>
 <div id="updateInfo" role="status"></div><div id="uploadInfo" role="status"></div><button hidden id="cancelUpload">Annuler l’envoi</button>
@@ -24,12 +24,12 @@
 <section id="shelf">
 <section id="store" hidden><label>Explorer Steam<select id="storeFilter"><option value="">Choisir une sélection…</option><option value="top_sellers">Meilleures ventes</option><option value="new_releases">Nouveautés</option><option value="specials">Promotions</option><option value="coming_soon">À venir</option></select></label><div id="storeResults"></div></section>
 <div id="featured"  hidden></div>
-<div class="row"><h2 id="subtitle"></h2><button id="shuffle" hidden>Autre sélection ↻</button></div>
+<div id="intro"><small>PREMIÈRE CONNEXION</small><h2>Retrouve tes jeux</h2><p>Connecte ton Ark Server pour télécharger tes jeux ou analyse un dossier de cet appareil.</p><button id="start" class="accent">Connecter le serveur</button> <button id="browse">Choisir un dossier</button></div>
+<div id="quick" hidden></div><div class="row"><h2 id="subtitle"></h2><button id="shuffle" hidden>Découvrir →</button></div>
 <div id="sectionHelp" hidden></div><div id="categories"><button id="detected">Détectés</button> <button id="review">À vérifier</button> <button id="everything">Tout</button></div><div id="explorer" hidden></div><div class="tools"><select id="filter" aria-label="État"><option>Tous les états</option><option>Disponible</option><option>Téléchargé</option><option>Installé</option><option>Catalogue</option><option>Détecté</option></select>
 <select id="sort" aria-label="Trier"><option>Ordre du catalogue</option><option>Nom A–Z</option><option>Favoris en premier</option></select>
 <select id="genre" aria-label="Genre"><option>Tous les genres</option></select>
 <button id="stars" aria-pressed="false">☆ Favoris</button><span id="total"></span></div>
-<div id="intro"><small>PREMIÈRE CONNEXION</small><h2>Retrouve tes jeux</h2><p>Connecte ton Ark Server pour télécharger tes jeux ou analyse un dossier de cet appareil.</p><button id="start" class="accent">Connecter le serveur</button> <button id="browse">Choisir un dossier</button></div>
 <div id="grid"></div></section>
 <section id="queue" hidden>
 <div class="panel"><h2>Télécharger sur Ark Server</h2><p>Le serveur reçoit le fichier dans sa bibliothèque de réception après confirmation sur le PC serveur. Utilise un lien HTTPS direct et public.</p>
@@ -43,4 +43,4 @@
 <p id="feedback" role="status">Utilise un réseau privé de confiance. La connexion HTTP est en clair.</p>
 <button id="connect" class="accent">Voir le catalogue</button> <button id="probe">Tester la connexion</button> <button id="forget">Oublier</button></dialog>
 <dialog id="detail"></dialog>
-<script src="queue.js"></script><script src="files.js"></script><script src="shell.js"></script><script src="ui.js"></script></body></html>
+<script src="queue.js"></script><script src="files.js"></script><script src="ascendara.js"></script><script src="shell.js"></script><script src="ui.js"></script></body></html>

@@ -1,0 +1,15 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+:is(#featured,#grid,#dock,#storeResults) :is(button,h1,h2,h3,p) {margin:0}
+#dock button,#featured button {border:none;padding:0;background-color:transparent;box-shadow:none}
+#featured .bg-primary,#dock .bg-primary {background-color:rgb(var(--color-primary))}
+#featured button.px-8 {padding-inline:2rem}
+#featured button.bg-white\/10 {background-color:rgb(255 255 255 / .1)}
+#featured button.bg-white\/40 {background-color:rgb(255 255 255 / .4)}
+#featured button:hover {filter:brightness(1.2)}
+#featured [hidden]{display:none}
+.game-card:active {scale:.98}
+.game-card:focus-visible {outline:3px solid var(--primary)}
+.game-card .caption small {font-size:11px}
+#dock button:hover {box-shadow:none}

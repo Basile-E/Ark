@@ -26,16 +26,6 @@ function all(){
   return [...local,...remote.filter(g=>!ids.has(g.id)),...scanned];
 }
 function state(g){return g.root?(g.exe?'Installé':'Téléchargé'):g.shared?'Disponible':g.id?'Catalogue':'Détecté'}
-function art(g){
-  const n=node('div','','art'),m=covers.get(gameKey(g));
-  if(m?.image){const img=node('img','');img.alt='';img.src=m.image;n.append(img)}
-  else{
-    const hue=Array.from(g.name).reduce((a,c)=>(a*31+c.codePointAt(0))%360,180);
-    n.style.background='linear-gradient(130deg,hsl('+hue+' 47% 36%),hsl('+((hue+55)%360)+' 55% 18%))';
-    n.textContent=g.name.split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase();
-  }
-  return n;
-}
 let category='detected';
 const files=explorer($('explorer'),id=>api.browse(id),async item=>{
   if(!destination&&!await pick())return;
@@ -52,26 +42,19 @@ function render(){
   $('explorer').hidden=!raw;
   $('filter').parentElement.style.display=raw?'none':'';
   $('search').placeholder=raw?'Rechercher dans ce dossier':'Rechercher un jeu';
-  $('grid').replaceChildren();
+
   $('featured').hidden=$('sectionHelp').hidden=$('shuffle').hidden=true;$('subtitle').textContent='';
-  if(raw){$('intro').hidden=true;return files($('search').value.toLowerCase())}
+  if(raw){ascendara.cards('grid',[]);ascendara.home([]);$('intro').hidden=true;return files($('search').value.toLowerCase())}
   const q=$('search').value.toLowerCase(),list=all();
   const shown=filterView(list,q);
   $('total').textContent=shown.length+' jeu'+(shown.length===1?'':'s');
   $('intro').hidden=!!list.length||!!host||!['home','nas','all','local'].includes(tab);
   $('filter').parentElement.style.display=list.length?'':'none';
-  const grid=$('grid');grid.replaceChildren();
-  if(!shown.length&&$('intro').hidden&&tab!=='discover')grid.append(node('p','Aucun résultat dans cette vue.'));
-  for(const g of shown){
-    const card=action('',()=>details(g),'card'),cap=node('div','','caption');
-    if(groupOf(g).favorite)cap.append(node('b','★'));
-    card.title=g.name;card.dataset.title=g.name;card.dataset.key=gameKey(g);
-    cap.append(node('span',g.name),node('small',state(g)+'  ·  '+(g.kind||'Windows')+(g.review?' · À vérifier':'')));
-    card.append(art(g),cap);grid.append(card);
-  }
+  ascendara.cards('grid',shown.map(viewGame),$('intro').hidden&&tab!=='discover'?'Aucun résultat dans cette vue.':'');
 }
 function select(view){
   tab=view;scrollTo(0,0);
+  $('quick').hidden=view!=='home';
   $('store').hidden=view!=='discover';
   $('heading').hidden=view==='home';
   $('prefs').hidden=view!=='prefs';
@@ -79,8 +62,8 @@ function select(view){
   $('genre').selectedIndex=0;category='detected';
   const page=$(view==='prefs'?'prefs':view==='queue'?'queue':'shelf');
   page.classList.remove('fade-in');void page.offsetWidth;page.classList.add('fade-in');
-  document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);if(b.dataset.tab===tab)$('heading').textContent=pages[tab][0]});
-  $('queue').hidden=tab!=='queue';$('shelf').hidden=$('search').hidden=['prefs','queue'].includes(tab);
+  $('heading').textContent=ascendara.label(tab);
+  $('queue').hidden=tab!=='queue';$('shelf').hidden=['prefs','queue'].includes(tab);$('search').hidden=['prefs','queue','home'].includes(tab);
   $('filter').selectedIndex=0;$('search').value='';render();drawQueue();
 }
 async function refresh(init=false){
@@ -91,7 +74,7 @@ async function refresh(init=false){
   }
   render();populate();
 }
-let running=false,again=false;
+let frame=0,running=false,again=false;
 async function populate(){
   if(running){again=true;return}
   running=true;
@@ -113,7 +96,9 @@ async function populate(){
               const m=await api.meta(g.name,mode,g.externalIds?.steam,key);
               if(m&&!covers.has(key)&&!looked.has('clear'+key)){
                 covers.set(key,m);
-                for(const el of document.querySelectorAll('.card,#featured button'))if(el.dataset.key===key)el.querySelector('.art').replaceWith(art(g));
+                if(!frame)frame=requestAnimationFrame(()=>{
+                  frame=0;if(category!=='everything')render();
+                });
                 if($('detail').open&&current&&gameKey(current)===key&&!$('detail').querySelector('input[placeholder]')?.value)details(current);
               }
             }catch(e){looked.delete(mode+key);$('status').textContent='Fiche indisponible pour '+g.name+' · '+msg(e)}
@@ -137,13 +122,16 @@ async function pick(){
 function details(g){
   current=g;
   const d=$('detail'),m=covers.get(gameKey(g));
-  d.replaceChildren(action('Fermer',()=>d.close(),'x'),node('small',state(g).toUpperCase()+'  /  '+(g.kind||'Windows')),art(g),node('h2',m?.title||g.name));
+  const hero=$('hero')||node('div','');
+  hero.id='hero';
+  d.replaceChildren(action('Fermer',()=>d.close(),'x'),hero);
+  ascendara.hero({...m,game:m?.title||g.name,status:state(g)+' · '+(g.kind||'Windows'),source:g.root?'Cet appareil':g.id?'Ark Server':'Dossier local'});
   organize(g,d);
-  if(m)d.append(node('p',[m.developer,m.date,m.genres].filter(Boolean).join(' · ')),node('p',m.description));
+  if(m?.description)d.append(node('p',m.description));
   d.append(node('p',g.root||g.files?.join('\n')||''));
   if(g.review)d.append(node('p','Regroupement à vérifier dans le dossier source.'));
   if(g.root){
-    if(g.exe)d.append(action('Jouer',()=>api.play(local.findIndex(x=>x.root===g.root)),'accent'),node('p',g.exe));
+    if(g.exe)d.append(action('Jouer',()=>launch(g),'accent'),node('p',g.exe));
     d.append(action('Ouvrir le dossier',()=>api.manage(g.root,'open')),action('Associer un EXE',async()=>{
       await api.manage(g.root,'select');await refresh();details(local.find(l=>l.root===g.root));
     }),action('Retirer de la liste',async()=>{
@@ -199,28 +187,24 @@ function details(g){
   if(!d.open)d.showModal();
 }
 function drawQueue(){
-  $('count').textContent=queue.jobs.filter(j=>j.state!=='Terminé').length||'';
+  drawDock();
   $('destination').textContent=destination?.path||'Choisis un dossier pour les prochains téléchargements.';
-  const jobs=$('jobs');jobs.replaceChildren();
-  if(!queue.jobs.length)jobs.append(node('p','Ajoute un jeu partagé depuis sa fiche dans la bibliothèque.'));
-  for(const j of queue.jobs){
-    const card=node('article','');
-    card.append(node('span',j.state),node('h2',j.name),node('p',j.output||j.dest.path));
-    if(j.error)card.append(node('p',msg(j.error)));
-    if(j===queue.active){
-      const bar=node('progress','');bar.max=1;bar.id='bar';
-      const info=node('p','Préparation…');info.id='progress';card.append(bar,info,action('Pause',()=>api.pause()));
-    }else{
-      if(['En pause','Erreur'].includes(j.state))card.append(action('Reprendre',()=>queue.resume(j)));
-      card.append(action('Retirer',()=>queue.remove(j)));
-    }
-    jobs.append(card);
-  }
+  drawTransfers();
 }
-api.progress(p=>{
-  const bar=$('bar');if(!bar)return;
-  bar.value=p.total?p.done/p.total:0;
-  $('progress').textContent=p.label+' · '+Math.floor(100*bar.value)+' % · '+(p.done/1048576).toFixed(1)+' / '+(p.total/1048576).toFixed(1)+' Mio · '+(p.speed/1048576).toFixed(1)+' Mio/s';
+function drawTransfers(){
+  const titles=new Map([...local,...remote].map(g=>[g.id,g]));
+  ascendara.transfers(queue.jobs.map(j=>{
+    const game=titles.get(j.id);
+    return {
+      id:j.id,name:j.name,active:j===queue.active,state:j.state,stats:j.stats,
+      image:game&&covers.get(gameKey(game))?.image,
+      path:j.output||j.dest.path,error:j.error&&msg(j.error),
+      pause:()=>api.pause(),resume:()=>queue.resume(j),remove:()=>queue.remove(j)
+    };
+  }));
+}
+api.progress(stats=>{
+  if(queue.active){queue.active.stats=stats;drawTransfers()}
 });
 function locked(){return $('send').disabled||queue.jobs.some(j=>j.state!=='Terminé')}
 async function connect(test){
@@ -257,7 +241,6 @@ $('import').onclick=async()=>{
 $('address').oninput=()=>{$('key').value='';$('key').placeholder='Clé du serveur'};
 $('change').onclick=pick;
 setupShell();
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>select(b.dataset.tab));
 $('search').oninput=$('filter').onchange=render;
 select('home');refresh(true);
 

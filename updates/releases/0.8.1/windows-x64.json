@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "channel": "stable",
+  "platform": "win32",
+  "arch": "x64",
+  "version": "0.8.1",
+  "repository": "Basile-E/Ark",
+  "tag": "v0.8.1",
+  "asset": "Ark-0.8.1-Windows-x64.zip",
+  "size": 248678653,
+  "sha256": "8f644f349e51cbccaf37d318dd855377f3abd50d03965567cddc6c019fd090d2",
+  "release": "https://github.com/Basile-E/Ark/releases/tag/v0.8.1",
+  "notes": "updates/releases/0.8.1/notes.md"
+}

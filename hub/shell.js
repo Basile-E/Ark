@@ -1,30 +1,24 @@
-// Adapted from Ascendara Navigation and Home, tagoWorks, MIT.
-const pages={
-  home:['Accueil','#60a5fa','#2563eb','M3 10 12 3 21 10V21H15V14H9V21H3Z'],
-  discover:['Découvrir','#a78bfa','#7c3aed','M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6'],
-  all:['Bibliothèque','#34d399','#059669','M4 3v18M8 3v18M12 5v16M15 4l5 16'],
-  queue:['Téléchargements','#fb923c','#ea580c','M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 7v10M8 13l4 4 4-4'],
-  nas:['Ark Server · NAS','#fbbf24','#d97706','M3 3h18v7H3zM3 14h18v7H3zM6 6.5h2M6 17.5h2'],
-  local:['Sur cet appareil','#fb7185','#e11d48','M2 4h20v13H2zM12 17v4M7 21h10'],
-  emu:['Émulation','#e879f9','#c026d3','M7 6h10q4 0 5 12-1 4-6-2H8q-5 6-6 2Q3 6 7 6M6 11h4m-2-2v4m7-1h.1m2-2h.1'],
-  recomp:['Recompilation','#a3e635','#65a30d','M7 6l-6 6 6 6M17 6l6 6-6 6M14 3l-4 18'],
-  prefs:['Paramètres','#94a3b8','#475569','M3 7h3m6 0h9M3 17h9m6 0h3M12 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0M18 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0']
-};
-let spotlight=0;
+function drawDock(){
+  ascendara.dock(tab,select,queue.jobs.filter(j=>j.state!=='Terminé').length);
+}
+async function launch(g){
+  try{await api.play(local.findIndex(x=>x.root===g.root));await refresh()}
+  catch(e){alert(msg(e))}
+}
+function viewGame(g,index){
+  const m=covers.get(gameKey(g));
+  return {key:(g.id||g.root||gameKey(g))+'-'+index,game:g.name,image:m?.image,
+    favorite:groupOf(g).favorite,online:!!g.shared,status:state(g)+' · '+(g.kind||'Windows'),
+    category:m?.genres?.split(' · ')||[state(g),g.kind].filter(Boolean),
+    lastPlayed:g.exe&&g.lastPlayed,open:()=>details(g),play:()=>launch(g)};
+}
 function setupShell(){
-  for(const [id,[name,a,b,path]] of Object.entries(pages)){
-    const btn=node('button','');
-    btn.dataset.tab=id;btn.setAttribute('aria-label',name);
-    btn.style.setProperty('--a',a);btn.style.setProperty('--b',b);
-    btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
-    if(id==='queue'){const count=node('i','');count.id='count';btn.append(count)}
-    $('dock').append(btn);
-  }
-  $('storeFilter').onchange=()=>$('storeFilter').value?discoverStore():$('storeResults').replaceChildren();
+  ascendara.quick(select);
+  $('storeFilter').onchange=()=>$('storeFilter').value?discoverStore():ascendara.cards('storeResults',[]);
   $('brand').onclick=()=>select('home');
   $('openNetwork').onclick=()=>$('settings').click();
   $('stars').onclick=()=>{$('stars').setAttribute('aria-pressed',String(!starred()));render()};
-  $('shuffle').onclick=()=>{spotlight++;render()};
+  $('shuffle').onclick=()=>{select('discover');$('search').focus()};
   $('sort').onchange=$('genre').onchange=render;
   const root=document.documentElement;
   function theme(value,color){
@@ -39,11 +33,7 @@ function setupShell(){
     const rgb=getComputedStyle(root).getPropertyValue('--color-primary').trim().split(/\s+/).map(Number);
     $('tint').value='#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('');
     root.style.setProperty('--on',rgb[0]*.299+rgb[1]*.587+rgb[2]*.114>152?'#111324':'white');
-    for(const btn of $('themes').children)btn.classList.toggle('chosen',btn.dataset.theme===value);
-  }
-  for(const value of 'light dark midnight cyberpunk sunset forest blue purple emerald rose amber ocean aurora crimson coral lagoon royal-pearl royal-night'.split(' ')){
-    const btn=action(value[0].toUpperCase()+value.slice(1).replace('-',' '),()=>theme(value));
-    btn.dataset.theme=value;$('themes').append(btn);
+    ascendara.themes('light dark midnight cyberpunk sunset forest blue purple emerald rose amber ocean aurora crimson coral lagoon royal-pearl royal-night'.split(' '),value,theme);
   }
   theme(localStorage.getItem('appearance')||'purple',localStorage.getItem('tint'));
   $('tint').oninput=e=>theme(root.dataset.theme,e.target.value);
@@ -52,11 +42,10 @@ function setupShell(){
     el.onchange=()=>{
       localStorage.setItem(id,el.checked?'on':'off');
       root.classList.toggle('still',!$('motion').checked);
-      $('dock').classList.remove('tiny');
+      drawDock();
     };
     el.onchange();
   }
-  window.addEventListener('scroll',()=>$('dock').classList.toggle('tiny',$('compact').checked&&scrollY>84));
   window.addEventListener('keydown',e=>{
     if((e.ctrlKey||e.metaKey)&&e.key==='k'&&!document.querySelector('dialog[open]')){e.preventDefault();select('discover');$('search').focus()}
   });
@@ -121,17 +110,10 @@ function organize(g,d){
   d.append(action(prefs.favorite?'★ Retirer des favoris':'☆ Favori',()=>change({favorite:!prefs.favorite})),section);
 }
 function feature(list){
-  const area=$('featured');area.replaceChildren();
-  area.hidden=tab!=='home'||!list.length;
-  if(area.hidden)return;
-  const ranked=[...list].sort((a,b)=>Number(covers.has(gameKey(b)))-Number(covers.has(gameKey(a))));
-  for(let i=0;i<Math.min(list.length,3);i++){
-    const g=ranked[(spotlight+i)%list.length],cap=node('div','','caption'),card=action('',()=>details(g));
-    card.dataset.key=gameKey(g);
-    if(!i)cap.append(node('b',groupOf(g).favorite?'★ Favori':'À la une'));
-    cap.append(node('span',g.name),node('small',covers.get(gameKey(g))?.genres||state(g)));
-    card.append(art(g),cap);area.append(card);
-  }
+  const hide=tab!=='home'||!list.length;
+  $('featured').hidden=hide;
+  const ranked=hide?[]:[...list].sort((a,b)=>Number(covers.has(gameKey(b)))-Number(covers.has(gameKey(a))));
+  ascendara.home(ranked.map(viewGame));
 }
 function filterView(list,q){
   const genres=g=>(covers.get(gameKey(g))?.genres||'').split(' · ').filter(Boolean);
@@ -162,19 +144,13 @@ function filterView(list,q){
 
 async function discoverStore(){
   const filter=$('storeFilter'),panel=$('storeResults');
-  panel.replaceChildren(node('p','Chargement de la sélection Steam…'));
+  ascendara.cards('storeResults',[],'Chargement de la sélection Steam…');
   filter.disabled=true;
   try{
     const games=await api.discover(filter.value);
-    panel.replaceChildren();
-    for(const g of games){
-      const card=action('',()=>api.store(g.id),'card');
-      const cover=node('div','','art'),caption=node('div','','caption');
-      if(g.image){const img=node('img','');img.src=g.image;cover.append(img)}
-      caption.append(node('span',g.name),node('small','Voir sur Steam ↗'));
-      card.append(cover,caption);panel.append(card);
-    }
-    if(!games.length)panel.append(node('p','Aucun jeu dans cette sélection.'));
-  }catch(e){panel.replaceChildren(node('p',msg(e)))}
+    ascendara.cards('storeResults',games.map(g=>({
+      key:g.id,game:g.name,image:g.image,status:'Voir sur Steam ↗',open:()=>api.store(g.id)
+    })),'Aucun jeu dans cette sélection.');
+  }catch(e){ascendara.cards('storeResults',[],msg(e))}
   finally{filter.disabled=false}
 }

@@ -2,7 +2,7 @@
 
 Ce fichier est la source de vérité pour le développement d'Ark. L'agent de build doit le consulter avant chaque fonctionnalité et le mettre à jour après une implémentation validée.
 
-**Version courante — v0.8.0 · 27 décembre 2026**
+**Version courante — v0.8.1 · 27 décembre 2026**
 
 ## Coordination
 
@@ -14,7 +14,7 @@ La [roadmap de la branche main](https://github.com/Basile-E/Ark/blob/main/roadma
 
 | Chantier du plan GameHub | Déjà livré dans Ark | Prochaine cible |
 |---|---|---|
-| v0.4 · Bibliothèque | Fiches, file de transferts, états, identité Ark et liens IGDB | v0.8 · Interface Ark inspirée d’Ascendara |
+| v0.4 · Bibliothèque | Fiches, file de transferts, états, identité Ark et liens IGDB | v0.8.1 · Composants React d’Ascendara |
 | v0.5 · Import | Fichiers et dossiers envoyés depuis le client | v0.9 · Formats consoles et reprise des envois |
 | v0.6 · Téléchargements | File locale et transferts privés | v0.10 · File unifiée et pilotage du serveur |
 | Serveur et NAS | Serveur portable et mises à jour stables | v0.11 · Déploiement, accès et récupération |
@@ -99,11 +99,20 @@ L’historique v0.1 à v0.4 reprend le guide GameHub et les archives de la premi
 
 **Validation v0.8.0** — 41 tests Node, parcours Electron et contrôle visuel sur Mac Apple Silicon. Vérification des paquets et de la mise à jour. Windows non lancé nativement. Linux, Mac Intel et Steam Deck non testés.
 
+### v0.8.1 — Intégration React d’Ascendara
+
+- [x] Reprendre le code du dock animé, du carrousel, des raccourcis et des cartes de bibliothèque et de découverte.
+- [x] Afficher les jeux récents sur grand écran après un lancement réussi via Ark.
+- [x] Relier l’en-tête des fiches, les aperçus des 18 thèmes et les cartes de téléchargement aux données d’Ark.
+- [x] Distribuer le code compilé et les mentions de licence dans les deux paquets.
+
+**Validation v0.8.1** — 41 tests Node réussis. Parcours Electron sur Mac Apple Silicon avec trois téléchargements et un envoi. Extraction des deux paquets via le mécanisme de mise à jour et lancement du client Mac. Windows non lancé nativement. Linux, Mac Intel et Steam Deck non testés.
+
 ## Prochaines versions
 
-### Suite de l’interface Ascendara
+### v0.8.2 — Suite de l’interface Ascendara
 
-- [ ] Poursuivre la reprise des écrans d’Ascendara, des animations avancées et du réglage de l’ordre des onglets.
+- [ ] Intégrer le reste des fiches et des paramètres d’Ascendara, les animations avancées et le réglage de l’ordre des onglets.
 - [ ] Compléter la personnalisation des thèmes et les préférences par appareil.
 - [ ] Étendre la découverte à d’autres sources et ajouter les captures d’écran aux fiches.
 - [ ] Étendre la synchronisation au-delà des favoris et sections, notamment aux sauvegardes avec gestion des conflits.
@@ -125,7 +134,7 @@ L’historique v0.1 à v0.4 reprend le guide GameHub et les archives de la premi
 
 ### v0.10 — Gestionnaire de téléchargements (plan v0.6)
 
-Le module de transfert privé d’Ascendara est déjà réutilisé. Le gestionnaire complet reste à intégrer.
+Le module de transfert privé et les cartes de progression d’Ascendara sont déjà réutilisés. Le gestionnaire complet reste à intégrer.
 
 - [ ] Intégrer le gestionnaire de téléchargements d'Ascendara dans Ark.
 - [ ] Unifier téléchargements externes, transferts NAS et uploads.

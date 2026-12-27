@@ -35,8 +35,11 @@ app.once('browser-window-created',(_,win)=>{
         const wait=async fn=>{for(let i=0;i<100;i++){if(fn())return;await new Promise(r=>setTimeout(r,40))}throw Error(document.body.innerText)};
         const click=selector=>document.querySelector(selector).click();
         if(document.querySelectorAll('#dock button').length!==9)throw Error('Navigation');
+        click('#quick [data-tour=home-search]');
+        if(document.activeElement.id!=='search')throw Error('Recherche');
         click('[data-tab=prefs]');
-        click('#themes [data-theme=midnight]');
+        click('#themes [data-choice=midnight]');
+        if(document.querySelectorAll('#themes button').length!==18)throw Error('Palettes');
         if(document.documentElement.dataset.theme!=='midnight')throw Error('Thème');
         click('[data-tab=home]');
         document.querySelector('#start').click();
@@ -48,18 +51,24 @@ app.once('browser-window-created',(_,win)=>{
         document.querySelector('#connect').click();
         await wait(()=>!document.querySelector('#network').open);
         document.querySelector('#review').click();
-        await wait(()=>document.querySelectorAll('.card').length===2);
-        await wait(()=>document.querySelectorAll('.card .art img').length===2);
-        click('.card');
+        await wait(()=>document.querySelectorAll('.game-card').length===2);
+        await wait(()=>document.querySelectorAll('.game-card img').length===2);
+        click('.game-card');
+        if(!document.querySelector('#hero h1'))throw Error('Fiche');
         const section=document.querySelector('#detail select');
         section.value='recomp';section.dispatchEvent(new Event('change'));
         await wait(()=>document.querySelector('#detail select')!==section);
         click('#detail .x');
+        click('[data-tab=home]');
+        await wait(()=>document.querySelector('[data-tour=home-featured] h1'));
+        const title=document.querySelector('[data-tour=home-featured] h1').textContent;
+        click('[aria-label="Jeu 2"]');
+        await wait(()=>document.querySelector('[data-tour=home-featured] h1').textContent!==title);
         click('[data-tab=recomp]');
-        if(document.querySelectorAll('.card').length!==1)throw Error('Section');
+        if(document.querySelectorAll('.game-card').length!==1)throw Error('Section');
         click('[data-tab=all]');click('#review');
         for(const n of ['Archive','Demo']){
-          Array.from(document.querySelectorAll('.card')).find(el=>el.title===n).click();
+          Array.from(document.querySelectorAll('.game-card')).find(el=>el.title===n).click();
           document.querySelector('#detail .accent').click();
           await wait(()=>!document.querySelector('#detail').open);
         }
@@ -69,11 +78,12 @@ app.once('browser-window-created',(_,win)=>{
         await wait(()=>document.querySelector('#explorer').textContent.includes('Autre.pkg'));
         Array.from(document.querySelectorAll('#explorer p')).find(el=>el.textContent.includes('Autre.pkg')).querySelector('button').click();
         document.querySelector('[data-tab=queue]').click();
-        await wait(()=>document.querySelectorAll('article span').length===3&&Array.from(document.querySelectorAll('article span')).every(el=>el.textContent==='Terminé'));
+        await wait(()=>document.querySelectorAll('#jobs article').length===3&&Array.from(document.querySelectorAll('#jobs article')).every(el=>el.dataset.state==='Terminé'));
         document.querySelector('#send').click();
         document.querySelector('#sendFile').click();
         await wait(()=>document.querySelector('#uploadInfo').textContent.includes('reçu et vérifié'));
         document.querySelector('[data-tab=local]').click();
+        await wait(()=>document.querySelectorAll('.caption small').length===2);
         return Array.from(document.querySelectorAll('.caption small'),el=>el.textContent);
       })()`);
       if(await fs.readFile(path.join(dir,'Envoi.pkg'),'utf8')!=='envoi')throw Error('Envoi incomplet');
