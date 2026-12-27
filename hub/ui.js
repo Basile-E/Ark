@@ -7,6 +7,7 @@ function action(text,fn,cls=''){
   return b;
 }
 let local=[],remote=[],scanned=[],tab='all',destination,host='',current=null;
+const gameKey=g=>g.arkGameId||g.id||g.root||g.name;
 const covers=new Map(),looked=new Set();
 const queue=new Transfers(async job=>{
   const result=await api.download(job.id,job.unzip,job.dest.token);
@@ -15,11 +16,18 @@ const queue=new Transfers(async job=>{
 },drawQueue);
 function all(){
   const ids=new Set(local.map(g=>g.id).filter(Boolean));
+  const known=new Map(remote.map(g=>[g.id,g]));
+  for(const g of local){
+    const match=known.get(g.id);
+    if(!g.arkGameId&&match?.arkGameId){
+      g.arkGameId=match.arkGameId;g.externalIds=match.externalIds;
+    }
+  }
   return [...local,...remote.filter(g=>!ids.has(g.id)),...scanned];
 }
 function state(g){return g.root?(g.exe?'Installé':'Téléchargé'):g.shared?'Disponible':g.id?'Catalogue':'Détecté'}
 function art(g){
-  const n=node('div','','art'),m=covers.get(g.name);
+  const n=node('div','','art'),m=covers.get(gameKey(g));
   if(m?.image){const img=node('img','');img.alt='';img.src=m.image;n.append(img)}
   else{
     const hue=Array.from(g.name).reduce((a,c)=>(a*31+c.codePointAt(0))%360,180);
@@ -54,7 +62,7 @@ function render(){
   if(!shown.length&&list.length)grid.append(node('p','Aucun résultat dans cette vue.'));
   for(const g of shown){
     const card=action('',()=>details(g),'card'),cap=node('div','','caption');
-    card.title=g.name;card.dataset.title=g.name;
+    card.title=g.name;card.dataset.title=g.name;card.dataset.key=gameKey(g);
     cap.append(node('span',g.name),node('small',state(g)+'  ·  '+(g.kind||'Windows')+(g.review?' · À vérifier':'')));
     card.append(art(g),cap);grid.append(card);
   }
@@ -73,31 +81,42 @@ async function refresh(init=false){
   }
   render();populate();
 }
-let running=false;
+let running=false,again=false;
 async function populate(){
-  if(running)return;
+  if(running){again=true;return}
   running=true;
   try{
-    while(true){
-      const mode=$('auto').checked?'auto':'cache';
-      const g=all().find(g=>!covers.has(g.name)&&!looked.has(mode+g.name));
-      if(!g)break;
-      looked.add(mode+g.name);
-      try{
-        const m=await api.meta(g.name,mode);
-        if(m){
-          covers.set(g.name,m);
-          for(const el of document.querySelectorAll('.card'))if(el.dataset.title===g.name)el.querySelector('.art').replaceWith(art(g));
-          if($('detail').open&&current?.name===g.name&&!$('detail').querySelector('input[placeholder]')?.value)details(current);
+    do{
+      again=false;
+      const games=[...new Map(all().map(g=>[gameKey(g),g])).values()];
+      games.sort((a,b)=>Number(!!b.externalIds?.steam)-Number(!!a.externalIds?.steam));
+      for(const mode of ['cache','auto']){
+        if(mode==='auto'&&!$('auto').checked)break;
+        let next=0;
+        async function worker(){
+          while(next<games.length){
+            if(mode==='auto'&&!$('auto').checked)return;
+            const g=games[next++],key=gameKey(g);
+            if(covers.has(key)||looked.has(mode+key))continue;
+            looked.add(mode+key);
+            try{
+              const m=await api.meta(g.name,mode,g.externalIds?.steam,key);
+              if(m&&!covers.has(key)&&!looked.has('clear'+key)){
+                covers.set(key,m);
+                for(const el of document.querySelectorAll('.card'))if(el.dataset.key===key)el.querySelector('.art').replaceWith(art(g));
+                if($('detail').open&&current&&gameKey(current)===key&&!$('detail').querySelector('input[placeholder]')?.value)details(current);
+              }
+            }catch(e){looked.delete(mode+key);$('status').textContent='Fiche indisponible pour '+g.name+' · '+msg(e)}
+          }
         }
-      }catch(e){$('status').textContent='Fiche indisponible pour '+g.name+' · '+msg(e)}
-      if(mode==='auto')await new Promise(r=>setTimeout(r,1600));
-    }
+        await Promise.all(Array.from({length:mode==='auto'?3:6},worker));
+      }
+    }while(again);
   }finally{running=false}
 }
 $('auto').checked=localStorage.getItem('auto')==='yes';
 $('auto').onchange=()=>{
-  if($('auto').checked&&!confirm('Envoyer les titres des jeux à Steam pour rechercher les fiches et jaquettes ? Les résultats sont conservés sur cet appareil.'))$('auto').checked=false;
+  if($('auto').checked&&!confirm('Charger les fiches via les identifiants Steam et rechercher par titre les jeux sans identifiant Steam ? Les résultats sont conservés sur cet appareil.'))$('auto').checked=false;
   localStorage.setItem('auto',$('auto').checked?'yes':'no');populate();
 };
 async function pick(){
@@ -107,7 +126,7 @@ async function pick(){
 }
 function details(g){
   current=g;
-  const d=$('detail'),m=covers.get(g.name);
+  const d=$('detail'),m=covers.get(gameKey(g));
   d.replaceChildren(action('Fermer',()=>d.close(),'x'),node('small',state(g).toUpperCase()+'  /  '+(g.kind||'Windows')),art(g),node('h2',m?.title||g.name));
   if(m)d.append(node('p',[m.developer,m.date,m.genres].filter(Boolean).join(' · ')),node('p',m.description));
   d.append(node('p',g.root||g.files?.join('\n')||''));
@@ -134,14 +153,18 @@ function details(g){
     },'accent'),action('Changer le dossier',async()=>{if(await pick())label.textContent=destination.path}));
   }else if(g.id)d.append(node('p','Active le partage sur le serveur puis recharge le catalogue.'));
   d.append(node('hr',''));
-  const input=node('input','');input.placeholder='ID Steam (facultatif)';input.value=m?.id||'';
+  const input=node('input','');input.placeholder='ID Steam (facultatif)';input.value=m?.id||g.externalIds?.steam||'';
+  if(g.arkGameId){
+    const ids=Object.entries(g.externalIds||{}).map(([k,v])=>k+' '+v).join(' · ');
+    d.append(node('p',ids?'Identifiants détectés · '+ids:'Identifiant local · '+g.arkGameId.slice(4,16)));
+  }
   d.append(input,action('Rechercher sur Steam',async()=>{
     if(!input.value&&!confirm('Rechercher le titre « '+g.name+' » sur Steam ?'))return;
-    const info=await api.meta(g.name,'manual',input.value.trim());
+    const info=await api.meta(g.name,'manual',input.value.trim(),gameKey(g));
     if(!info)throw Error('Pas de correspondance unique. Indique l’identifiant numérique du jeu sur Steam.');
-    covers.set(g.name,info);render();details(g);
+    looked.delete('clear'+gameKey(g));covers.set(gameKey(g),info);render();details(g);
   }));
-  if(m)d.append(action('Retirer la fiche',async()=>{await api.meta(g.name,'clear');covers.delete(g.name);looked.add('auto'+g.name);render();details(g)}));
+  if(m)d.append(action('Retirer la fiche',async()=>{await api.meta(g.name,'clear',null,gameKey(g));covers.delete(gameKey(g));looked.add('clear'+gameKey(g));looked.add('auto'+gameKey(g));render();details(g)}));
   if(!d.open)d.showModal();
 }
 function drawQueue(){

@@ -1,4 +1,4 @@
-Ark Server 0.7.3 — Windows x64 portable
+Ark Server 0.7.4 — Windows x64 portable
 
 Extraire tout le ZIP. Garder les fichiers ensemble.
 Lancer Ark Server.exe et ajouter un dossier parent de jeux.
@@ -67,8 +67,11 @@ sans garantie de fonctionnement. Les installateurs restent manuels. Ouvrir le do
 permet d’accéder aux fichiers. Après installation, choisir Associer un EXE.
 Retirer de la liste conserve tous les fichiers. Les dossiers locaux restent accessibles hors ligne.
 
-Les fiches automatiques sont facultatives. En les activant, les titres sont envoyés à Steam.
-Ark accepte les correspondances uniques et conserve les données localement par titre.
+Depuis la version 0.7.4, Ark attribue un identifiant à chaque jeu lors de l’analyse.
+Les fiches automatiques sont facultatives. Avec un identifiant Steam, Ark charge directement
+la fiche. Sinon il recherche le titre sur Steam et exige un résultat unique correspondant.
+Les identifiants GOG et Epic servent à reconnaître le jeu. Les fiches restent locales.
+Sans identifiant externe, déplacer ou renommer le dossier peut changer l’identité du jeu.
 Pour corriger ou compléter une fiche, saisir son ID Steam numérique sur la fiche du jeu.
 Les jaquettes en cache restent visibles après désactivation. Retirer la fiche efface son cache.
 

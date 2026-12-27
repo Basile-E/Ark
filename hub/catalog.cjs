@@ -3,10 +3,11 @@ const path = require('node:path');
 const core = require('../electron/modules/downloads/privateSourceCore.js');
 
 async function scan(root) {
-  const games = [];
+  const games = [],inventory=[];
   async function visit(dir) {
     const entries = await fs.readdir(dir, {withFileTypes:true});
     const files = entries.filter(e=>e.isFile()).map(e=>e.name).sort();
+    for(const f of files)inventory.push(path.relative(root,path.join(dir,f)));
     const used = new Set();
     function add(name, kind, members, review=false) {
       members.forEach(f=>used.add(f));
@@ -21,6 +22,7 @@ async function scan(root) {
     const remaining = exes.filter(f=>!used.has(f));
     if (remaining.length && dir!==root && !setups.length && !files.some(f=>/\.(rar|zip|7z|iso|msi|dmg|appimage)$/i.test(f))) {
       add(path.basename(dir),'Dossier portable',await require('./tree.cjs').tree(dir),true);
+      for(const f of games.at(-1).files)if(path.dirname(f)!==path.relative(root,dir))inventory.push(f);
       games.at(-1).prefix=path.relative(root,dir).split(path.sep).length;
       // The directory is the package boundary. Never treat nested tools as games.
       return;
@@ -41,6 +43,8 @@ async function scan(root) {
       if (entry.isDirectory() && !entry.name.startsWith('.')) await visit(path.join(dir,entry.name));
   }
   await visit(root);
+  const {metadata,identify}=require('./identity.cjs');
+  identify(root,games,await metadata(root,inventory));
   return games;
 }
 module.exports={scan};

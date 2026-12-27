@@ -6,8 +6,11 @@ function match(items,name){
   const hits=items.filter(i=>i.type==='app'&&clean(i.name)===clean(name));
   return hits.length===1?hits[0].id:null;
 }
+let cooldown=0;
 async function read(url,max){
+  if(Date.now()<cooldown)throw Error('Pause demandée par Steam. Réessaie plus tard.');
   const response=await fetch(url,{signal:AbortSignal.timeout(12000),redirect:'error'});
+  if(response.status===429)cooldown=Date.now()+1000*Math.max(30,Number(response.headers.get('retry-after'))||60);
   if(!response.ok)throw Error('Steam HTTP '+response.status);
   const chunks=[];let n=0;
   for await(const buf of response.body){
@@ -35,21 +38,45 @@ async function lookup(name,id){
     image:'data:image/jpeg;base64,'+image.toString('base64')};
 }
 function register(dir,ipc){
-  ipc.handle('hub:meta',async(_,name,mode,id)=>{
-    const file=path.join(dir,createHash('sha256').update(name).digest('hex')+'.json');
-    if(mode==='clear'){await fs.rm(file,{force:true});return null}
+  const pending=new Map(),versions=new Map();
+  const fileFor=key=>path.join(dir,createHash('sha256').update(key).digest('hex')+'.json');
+  ipc.handle('hub:meta',async(_,name,mode,id,key=name)=>{
+    const file=fileFor(key);
+    if(mode==='clear'||mode==='manual')versions.set(key,(versions.get(key)||0)+1);
+    const version=versions.get(key);
+    if(mode==='clear'){await fs.mkdir(dir,{recursive:true});await fs.writeFile(file,JSON.stringify({time:0,value:null}));return null}
     if(mode!=='manual'){
       try{
         const cached=JSON.parse(await fs.readFile(file,'utf8'));
-        if(cached.value||mode==='cache'||Date.now()-cached.time<86400000)return cached.value;
-      }catch{}
+        if(cached.value||mode==='cache'||(cached.name===name&&Date.now()-cached.time<86400000))return cached.value;
+      }catch{
+        // Only reuse a title-based cache entry when a confirmed AppID agrees.
+        if(mode==='cache'&&id&&key!==name){
+          try{
+            const legacy=JSON.parse(await fs.readFile(fileFor(name),'utf8'));
+            if(legacy.value&&String(legacy.value.id)===String(id)){
+              await fs.writeFile(file,JSON.stringify(legacy),{flag:'wx'});
+              return legacy.value;
+            }
+          }catch{}
+        }
+      }
       if(mode==='cache')return null;
     }
-    const value=await lookup(name,id);
-    if(!value&&mode==='manual')return null;
-    await fs.mkdir(dir,{recursive:true});
-    await fs.writeFile(file,JSON.stringify({value,time:Date.now()}));
-    return value;
+    const token=JSON.stringify([key,version,id]);
+    if(pending.has(token))return pending.get(token);
+    const task=(async()=>{
+      const value=await lookup(name,id);
+      if(versions.get(key)!==version||(!value&&mode==='manual'))return null;
+      await fs.mkdir(dir,{recursive:true});
+      const tmp=file+'.'+require('node:crypto').randomUUID();
+      await fs.writeFile(tmp,JSON.stringify({name,value,time:Date.now()}));
+      if(versions.get(key)!==version){await fs.rm(tmp,{force:true});return null}
+      await fs.rename(tmp,file);
+      return value;
+    })();
+    pending.set(token,task);
+    try{return await task}finally{pending.delete(token)}
   });
 }
 module.exports={register,match,lookup};

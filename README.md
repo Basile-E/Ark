@@ -1,5 +1,6 @@
 # Ark Server et Ark
 
+[Roadmap et suivi des versions](roadmap.md)
 Serveur et launcher personnels pour distribuer des jeux depuis une bibliothèque locale ou un NAS. Sous Windows, lancer **Ark Server.exe** pour héberger les jeux et **Ark.exe** pour jouer. Les dossiers de profil GameHub sont conservés.
 
 Sur Mac Apple Silicon, télécharge le ZIP macOS arm64 dans les versions GitHub, décompresse-le puis glisse **Ark.app** dans Applications. Electron est intégré. La signature est locale, sans notarisation Apple. Le ZIP « Source code » est destiné au développement.

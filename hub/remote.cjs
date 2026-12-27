@@ -54,7 +54,7 @@ async function catalogue(address,key){
   const {status,data}=await request(url,key);
   if(status!==200)throw Error(status===401?'Serveur joignable. Clé incorrecte. Copie la clé actuelle du serveur.':'Serveur indisponible (HTTP '+status+')');
   if(data?.version!==1||!Array.isArray(data.games))throw Error('Catalogue incompatible');
-  return {folder:url.host,scanning:!!data.scanning,games:data.games.map(({name,kind,review,library,id,shared})=>({id,shared,name,kind,review,files:['Bibliothèque : '+library]}))};
+  return {folder:url.host,scanning:!!data.scanning,games:data.games.map(({name,kind,review,library,id,shared,arkGameId,externalIds})=>({id,arkGameId,externalIds,shared,name,kind,review,files:['Bibliothèque : '+library]}))};
 }
 async function browse(address,key,id=''){
   if(id&&!/^[a-f0-9]{64}$/.test(id))throw Error('Dossier non valide');

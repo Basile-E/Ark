@@ -26,7 +26,12 @@ async function setup(win){
     if(data.games.some(g=>g.root===path.dirname(exe)&&g.exe!==exe))throw Error('Ce dossier est déjà enregistré. Utilise Associer un EXE sur sa fiche.');
     if(!data.games.some(g=>g.exe===exe)){
       const root=path.dirname(exe);
-      data.games.push({root,exe,kind:'Windows',name:path.parse(exe).name});
+      const game={root,exe,kind:'Windows',name:path.parse(exe).name,files:[path.basename(exe)]};
+      const {metadata,identify}=require('./identity.cjs');
+      const files=(await fs.readdir(root,{withFileTypes:true})).filter(f=>f.isFile()).map(f=>f.name);
+      identify(root,[game],await metadata(root,files));
+      delete game.files;
+      data.games.push(game);
       await save();
     }
     return true;
@@ -71,11 +76,11 @@ async function setup(win){
       data.secret=secure()?safeStorage.encryptString(key).toString('base64'):undefined;
       await save();
     },
-    async add(root,name,id,kind,detect,preferred){
+    async add(root,name,id,kind,detect,preferred,identity={}){
       const [best]=preferred?[preferred]:detect?candidates(await tree(root),name):[];
       const existing=data.games.find(g=>g.root===root);
       data.games=data.games.filter(g=>g.root!==root);
-      data.games.push({root,name,exe:best?path.join(root,best):undefined,...existing,id,kind});
+      data.games.push({root,name,exe:best?path.join(root,best):undefined,...existing,id,kind,arkGameId:identity.arkGameId,externalIds:identity.externalIds});
       await save();
     }
   };

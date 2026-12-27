@@ -66,42 +66,7 @@ async function archiveFiles(file,ext){
     return members(stdout).map(f=>f.name);
   }catch{return null}
 }
-async function readInfo(file){
-  if((await fs.stat(file)).size>1048576)throw Error('Métadonnées trop volumineuses');
-  return (await fs.readFile(file,'utf8')).replace(/^\uFEFF/,'');
-}
-async function metadata(root,files){
-  const records=new Map();
-  const acfs=files.filter(f=>/^appmanifest_\d+\.acf$/i.test(base(f))).map(f=>[path.join(root,f),path.join(path.dirname(f),'common')]);
-  // Users commonly select steamapps/common itself, rather than steamapps.
-  if(/^common$/i.test(base(root))&&/^steamapps$/i.test(base(path.dirname(root)))){
-    const parent=path.dirname(root);
-    for(const f of await fs.readdir(parent,{withFileTypes:true}).catch(()=>[]))
-      if(f.isFile()&&/^appmanifest_\d+\.acf$/i.test(f.name))acfs.push([path.join(parent,f.name),'']);
-  }
-  for(const [file,dir] of acfs){
-    try{
-      const text=await readInfo(file);
-      const install=text.match(/"installdir"\s+"([^"]+)"/i)?.[1];
-      const name=text.match(/"name"\s+"([^"]+)"/i)?.[1];
-      if(name&&install&&!/[\\/]/.test(install)&&install!=='.'&&install!=='..')
-        records.set(path.join(dir,install).toLowerCase(),{name,reason:'Manifeste Steam'});
-    }catch{}
-  }
-  for(const f of files.filter(f=>/^goggame-\d+\.info$/i.test(base(f))||/\.egstore[\\/][^\\/]+\.item$/i.test(f))){
-    try{
-      const data=JSON.parse(await readInfo(path.join(root,f)));
-      const gog=/\.info$/i.test(f);
-      if(gog&&data.rootGameId&&String(data.rootGameId)!==String(data.gameId))continue;
-      const task=data.playTasks?.find(t=>t.isPrimary&&t.path)||data.playTasks?.find(t=>t.path);
-      const exe=gog?task?.path:data.LaunchExecutable;
-      const name=gog?data.name:data.DisplayName;
-      const dir=path.dirname(gog?f:path.dirname(f));
-      if(typeof name==='string'&&name.trim())records.set(dir==='.'?'':dir.toLowerCase(),{name,reason:gog?'Manifeste GOG':'Manifeste Epic',exe:typeof exe==='string'?path.join(dir,exe.replace(/[\\/]/g,sep)):null});
-    }catch{}
-  }
-  return records;
-}
+const {metadata,identify}=require('../hub/identity.cjs');
 async function scan(root,options={}){
   const all=[],games=[],hints=new Set(),dirs=new Set();
   async function visit(dir){
@@ -260,6 +225,7 @@ async function scan(root,options={}){
       games.push({name:candidate&&knownTitle(candidate)||name,kind:split?'RAR multivolume':ext.toUpperCase(),files:pieces,archiveExe:candidate,review:uncertain,uncertain,reason});
     }
   }
+  identify(root,games,records);
   return games.sort((a,b)=>a.name.localeCompare(b.name,'fr',{numeric:true}));
 }
 module.exports={scan,rank,playable,archiveFiles};

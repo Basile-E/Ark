@@ -2,7 +2,7 @@
   "name": "ark",
   "productName": "Ark",
   "private": true,
-  "version": "0.7.3",
+  "version": "0.7.4",
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",

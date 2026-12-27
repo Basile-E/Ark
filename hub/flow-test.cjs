@@ -7,6 +7,16 @@ app.setPath=(k,v)=>set(k,k==='userData'?root:v);
 const incoming=path.join(root,'Envoi.pkg');
 dialog.showOpenDialog=async(_,options)=>({canceled:false,filePaths:[options.title?.startsWith('Envoyer vers')?incoming:root]});
 dialog.showMessageBox=async()=>({response:1});
+let peak=0,inflight=0;
+global.fetch=async url=>{
+  peak=Math.max(peak,++inflight);
+  await new Promise(resolve=>setTimeout(resolve,80));
+  inflight--;
+  const u=new URL(url);
+  if(u.pathname.includes('storesearch'))return Response.json({items:[{type:'app',name:u.searchParams.get('term'),id:620}]});
+  if(u.pathname.includes('appdetails'))return Response.json({620:{data:{type:'game',name:'Demo',header_image:'https://cdn.steamstatic.com/demo.jpg'}}});
+  return new Response('fixture');
+};
 const deadline=setTimeout(()=>app.exit(2),25000);
 app.once('browser-window-created',(_,win)=>{
   win.webContents.once('did-finish-load',async()=>{
@@ -28,10 +38,12 @@ app.once('browser-window-created',(_,win)=>{
         document.querySelector('#key').value='${s.key}';
         document.querySelector('#probe').click();
         await wait(()=>document.querySelector('#feedback').textContent.includes('répond'));
+        document.querySelector('#auto').checked=true;
         document.querySelector('#connect').click();
         await wait(()=>!document.querySelector('#network').open);
         document.querySelector('#review').click();
         await wait(()=>document.querySelectorAll('.card').length===2);
+        await wait(()=>document.querySelectorAll('.card .art img').length===2);
         for(const n of ['Archive','Demo']){
           Array.from(document.querySelectorAll('.card')).find(el=>el.title===n).click();
           document.querySelector('#detail .accent').click();
@@ -51,7 +63,8 @@ app.once('browser-window-created',(_,win)=>{
         return Array.from(document.querySelectorAll('.caption small'),el=>el.textContent);
       })()`);
       if(await fs.readFile(path.join(dir,'Envoi.pkg'),'utf8')!=='envoi')throw Error('Envoi incomplet');
-      console.log(result,'Envoi OK');
+      if(peak!==2)throw Error('Chargement concurrent attendu');
+      console.log(result,'Envoi OK, fiches simultanées',peak);
       if(result.length!==2||!result.some(s=>s.includes('Installé'))||!result.some(s=>s.includes('Téléchargé')))throw Error('État incohérent');
       await api.close();clearTimeout(deadline);app.exit(0);
     }catch(e){console.error(e.message);app.exit(1)}

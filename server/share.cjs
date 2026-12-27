@@ -10,7 +10,7 @@ function register(index,dir,g){
   const source=g.kind==='Dossier portable'?g.files[0].split(path.sep).slice(0,g.prefix).join(path.sep):g.files[0];
   const identity=createHash('sha256').update(JSON.stringify([dir,g.kind,source])).digest('hex');
   index.set(id,{id,identity,source,pinned:g.pinned,reason:g.reason,dir,files:g.files,kind:g.kind,prefix:g.prefix,exe:g.exe,choices:g.choices||[],uncertain:g.uncertain,archiveExe:g.archiveExe});
-  return {id,name:g.name,kind:g.kind,review:g.review,library:path.basename(dir)};
+  return {id,arkGameId:g.arkGameId,externalIds:g.externalIds,name:g.name,kind:g.kind,review:g.review,library:path.basename(dir)};
 }
 async function resolveFile(entry,rel){
   const root=await fs.realpath(entry.dir);

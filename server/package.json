@@ -2,6 +2,6 @@
   "name": "ark-server",
   "productName": "Ark Server",
   "main": "main.cjs",
-  "version": "0.7.3",
+  "version": "0.7.4",
   "private": true
 }

@@ -98,7 +98,7 @@ app.whenReady().then(async()=>{
         progress:data=>win.webContents.send('progress',data)});
       if(raw)return folder;
       const game=session.games.find(g=>g.id===id);
-      await personal.add(folder,game.name,id,game.kind,game.kind==='Dossier portable'||game.kind==='EXE'||(unzip&&path.basename(folder).startsWith('Extrait-')),preferred);
+      await personal.add(folder,game.name,id,game.kind,game.kind==='Dossier portable'||game.kind==='EXE'||(unzip&&path.basename(folder).startsWith('Extrait-')),preferred,game);
       return folder;
     }catch(e){if(active.signal.aborted)return false;throw e}
     finally{active=null}
