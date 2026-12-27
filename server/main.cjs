@@ -29,6 +29,7 @@ else app.whenReady().then(async()=>{
   });
   ipcMain.handle('release-page',()=>require('electron').shell.openExternal(releases.page));
   ipcMain.handle('control',async(_,action,value)=>{
+    if(action==='browse')return api.browse(value);
     if(action==='update'){
       const d=await dialog.showOpenDialog(win,{title:'Choisir une archive Ark Windows plus récente',properties:['openFile'],filters:[{name:'Ark ZIP',extensions:['zip']}]});
       if(d.canceled)return api.state();

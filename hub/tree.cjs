@@ -22,4 +22,10 @@ async function parent(root,name){
     if(!(await fs.lstat(dir)).isDirectory())throw Error('Dossier non valide');
   }
 }
-module.exports={tree,candidates,parent};
+// The filenames are not URLs. '#' and '%' are valid in games and ROM names.
+function portablePath(name){
+  if(typeof name!=='string'||name.length>4096||name.split('/').some(s=>!s||s==='.'||s==='..'||
+    /[\\:*?"<>|\x00-\x1f]|[. ]$/.test(s)||/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(s)))throw Error('Chemin incompatible avec Windows');
+  return name;
+}
+module.exports={tree,candidates,parent,portablePath};

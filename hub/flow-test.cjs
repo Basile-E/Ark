@@ -14,8 +14,9 @@ app.once('browser-window-created',(_,win)=>{
       await fs.mkdir(dir);
       await fs.writeFile(path.join(dir,'Demo.exe'),'fichier inerte');
       await fs.writeFile(path.join(dir,'Archive.zip'),'non extrait');
+      await fs.writeFile(path.join(dir,'Autre.pkg'),'données');
       const s=await api.change('add',dir);
-      for(const game of s.games)await api.change('share',game.id);
+      await api.change('automatic',s.folders[0]);
       const result=await win.webContents.executeJavaScript(`(async()=>{
         const wait=async fn=>{for(let i=0;i<100;i++){if(fn())return;await new Promise(r=>setTimeout(r,40))}throw Error(document.body.innerText)};
         document.querySelector('#start').click();
@@ -24,14 +25,21 @@ app.once('browser-window-created',(_,win)=>{
         document.querySelector('#probe').click();
         await wait(()=>document.querySelector('#feedback').textContent.includes('répond'));
         document.querySelector('#connect').click();
+        await wait(()=>!document.querySelector('#network').open);
+        document.querySelector('#review').click();
         await wait(()=>document.querySelectorAll('.card').length===2);
         for(const n of ['Archive','Demo']){
           Array.from(document.querySelectorAll('.card')).find(el=>el.title===n).click();
           document.querySelector('#detail .accent').click();
           await wait(()=>!document.querySelector('#detail').open);
         }
+        document.querySelector('#everything').click();
+        await wait(()=>document.querySelector('#explorer p button'));
+        document.querySelector('#explorer p button').click();
+        await wait(()=>document.querySelector('#explorer').textContent.includes('Autre.pkg'));
+        Array.from(document.querySelectorAll('#explorer p')).find(el=>el.textContent.includes('Autre.pkg')).querySelector('button').click();
         document.querySelector('[data-tab=queue]').click();
-        await wait(()=>document.querySelectorAll('article span').length===2&&Array.from(document.querySelectorAll('article span')).every(el=>el.textContent==='Terminé'));
+        await wait(()=>document.querySelectorAll('article span').length===3&&Array.from(document.querySelectorAll('article span')).every(el=>el.textContent==='Terminé'));
         document.querySelector('[data-tab=local]').click();
         return Array.from(document.querySelectorAll('.caption small'),el=>el.textContent);
       })()`);

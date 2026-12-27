@@ -28,17 +28,34 @@ function art(g){
   }
   return n;
 }
+let category='detected';
+const files=explorer($('explorer'),id=>api.browse(id),async item=>{
+  if(!destination&&!await pick())return;
+  queue.add({id:item.id,name:item.name,unzip:false,dest:destination});
+  $('status').textContent=item.name+' · Ajouté aux transferts';
+});
+for(const button of $('categories').children)button.onclick=()=>{
+  category=button.id;$('search').value='';$('filter').selectedIndex=0;render();
+};
 function render(){
+  const raw=tab==='all'&&category==='everything';
+  $('categories').hidden=tab!=='all'||!host;
+  for(const button of $('categories').children)button.classList.toggle('accent',button.id===category);
+  $('explorer').hidden=!raw;
+  $('filter').parentElement.style.display=raw?'none':'';
+  $('search').placeholder=raw?'Rechercher dans ce dossier':'Rechercher un jeu';
+  $('grid').replaceChildren();
+  if(raw){$('intro').hidden=true;return files($('search').value.toLowerCase())}
   const q=$('search').value.toLowerCase(),list=all();
-  const shown=list.filter(g=>(tab!=='local'||g.root||!g.id)&&(!$('filter').selectedIndex||state(g)===$('filter').value)&&g.name.toLowerCase().includes(q));
+  const shown=list.filter(g=>(tab!=='all'||!!g.review===(category==='review'))&&(tab!=='local'||g.root||!g.id)&&(!$('filter').selectedIndex||state(g)===$('filter').value)&&g.name.toLowerCase().includes(q));
   $('total').textContent=shown.length+' jeu'+(shown.length===1?'':'s');
-  $('intro').hidden=!!list.length;
+  $('intro').hidden=!!list.length||!!host;
   const grid=$('grid');grid.replaceChildren();
   if(!shown.length&&list.length)grid.append(node('p','Aucun résultat dans cette vue.'));
   for(const g of shown){
     const card=action('',()=>details(g),'card'),cap=node('div','','caption');
     card.title=g.name;card.dataset.title=g.name;
-    cap.append(node('span',g.name),node('small',state(g)+'  ·  '+(g.kind||'Windows')));
+    cap.append(node('span',g.name),node('small',state(g)+'  ·  '+(g.kind||'Windows')+(g.review?' · À vérifier':'')));
     card.append(art(g),cap);grid.append(card);
   }
 }
@@ -161,7 +178,7 @@ async function connect(test){
     if(locked())throw Error('Termine ou retire les transferts avant de changer de connexion.');
     const data=await api.remote(address,$('key').value,$('remember').checked);
     if($('remember').checked){$('key').value='';$('key').placeholder=(await api.list()).stored?'Clé mémorisée':'Clé du serveur'}
-    remote=data.games;host=data.folder;
+    category='detected';files('',[]);remote=data.games;host=data.folder;
     $('connection').textContent='● '+host;
     $('status').textContent=data.scanning?'Vérification en cours sur le serveur. Recharge ensuite le catalogue.':host+' · '+remote.length+' titres sur le serveur';
     $('network').close();$('feedback').textContent='Catalogue chargé.';select('all');populate();
@@ -172,7 +189,7 @@ $('connect').onclick=()=>connect(false);$('probe').onclick=()=>connect(true);
 $('settings').onclick=$('start').onclick=()=>$('network').showModal();
 $('forget').onclick=async()=>{
   if(locked()){$('feedback').textContent='Retire les transferts en cours avant de déconnecter le serveur.';return}
-  await api.forget();remote=[];$('key').value=$('address').value='';$('remember').checked=false;
+  await api.forget();host='';category='detected';remote=[];$('key').value=$('address').value='';$('remember').checked=false;
   $('key').placeholder='Clé du serveur';$('connection').textContent='○ Hors connexion';$('feedback').textContent='Connexion oubliée';$('status').textContent='';render();
 };
 $('choose').onclick=$('browse').onclick=async()=>{

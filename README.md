@@ -2,7 +2,11 @@
 
 Serveur et launcher personnels pour distribuer des jeux depuis une bibliothèque locale ou un NAS. Sous Windows, lancer **Ark Server.exe** pour héberger les jeux et **Ark.exe** pour jouer. Les dossiers de profil GameHub sont conservés.
 
-[Versions Windows](https://github.com/Basile-E/Ark/releases) · [Guide du serveur et du launcher](server/Guide.txt) · [Mises à jour](updates/README.md)
+Sur Mac Apple Silicon, télécharge le ZIP macOS arm64 dans les versions GitHub, décompresse-le puis glisse **Ark.app** dans Applications. Electron est intégré. La signature est locale, sans notarisation Apple. Le ZIP « Source code » est destiné au développement.
+
+Pour parcourir les fichiers non reconnus, active **Tout partager** sur un dossier de jeux dédié dans Ark Server. Recharge le catalogue dans Ark et ouvre **Tout**. Tous les détenteurs de la clé ont alors accès aux fichiers indexés et aux futurs ajouts après analyse. Utilise un réseau privé de confiance.
+
+[Versions Mac et Windows](https://github.com/Basile-E/Ark/releases) · [Guide du serveur et du launcher](server/Guide.txt) · [Mises à jour](updates/README.md)
 
 ## Organisation
 

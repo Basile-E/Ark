@@ -35,9 +35,19 @@ app.whenReady().then(async()=>{
     session={address:remote.normalize(address).href,key:key.trim(),games:data.games};
     return data;
   });
+  ipcMain.handle('hub:browse',async(_,id)=>{
+    if(!session)throw Error('Connecte Ark Server pour parcourir les fichiers.');
+    const current=session;
+    const items=await remote.browse(current.address,current.key,id);
+    if(current!==session)throw Error('Connexion modifiée');
+    current.items??=new Map();
+    for(const item of items)current.items.set(item.id,item);
+    return items;
+  });
   ipcMain.handle('hub:pause',()=>active?.abort());
   ipcMain.handle('hub:download',async(_,id,unzip,token)=>{
-    if(active||!session?.games.some(g=>g.id===id&&g.shared))throw Error('Actualise le catalogue');
+    const raw=session?.items?.get(id);
+    if(active||(!raw&&!session?.games.some(g=>g.id===id&&g.shared)))throw Error('Actualise le catalogue');
     active=new AbortController();
     try{
       const dest=destinations.get(token);
@@ -45,6 +55,7 @@ app.whenReady().then(async()=>{
       let preferred;
       const folder=await require('./download.cjs').download({...session,onExecutable:exe=>{preferred=exe},id,unzip,folder:dest,signal:active.signal,
         progress:data=>win.webContents.send('progress',data)});
+      if(raw)return folder;
       const game=session.games.find(g=>g.id===id);
       await personal.add(folder,game.name,id,game.kind,game.kind==='Dossier portable'||game.kind==='EXE'||(unzip&&path.basename(folder).startsWith('Extrait-')),preferred);
       return folder;

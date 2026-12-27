@@ -30,6 +30,14 @@ def manifest(archive):
                 sha256=digest.hexdigest(),release='https://github.com/'+REPO+'/releases/tag/'+tag,
                 notes='updates/releases/'+version+'/notes.md')
 
+def checksums(data,extras):
+    lines=[data['sha256']+'  '+data['asset']]
+    for path in extras:
+        if path.name!='Ark-'+data['version']+'-macOS-arm64.zip':
+            raise ValueError('Version Mac incorrecte')
+        lines.append(hashlib.sha256(path.read_bytes()).hexdigest()+'  '+path.name)
+    return '\n'.join(lines)+'\n'
+
 if __name__ == '__main__':
     data = manifest(pathlib.Path(sys.argv[1]))
     release = UPDATES/'releases'/data['version']
@@ -38,4 +46,4 @@ if __name__ == '__main__':
     for folder in (release, UPDATES/'channels/stable'):
         folder.mkdir(parents=True,exist_ok=True)
         (folder/'windows-x64.json').write_text(encode(data),encoding='utf-8')
-    (release/'SHA256SUMS').write_text(data['sha256']+'  '+data['asset']+'\n')
+    (release/'SHA256SUMS').write_text(checksums(data,map(pathlib.Path,sys.argv[2:])))

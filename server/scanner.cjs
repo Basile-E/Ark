@@ -113,6 +113,7 @@ async function scan(root,options={}){
     }
     for(const e of entries){
       const rel=path.join(dir,e.name);
+      if(options.privateDir&&path.resolve(root,rel)===options.privateDir)continue;
       if(e.isFile())all.push(rel);
       if(e.isDirectory()&&!/^(?:\$RECYCLE\.BIN|System Volume Information|\.git|\.Trash.*|@eaDir|#recycle|\.snapshot)$/i.test(e.name)){
         if(/_Data$|^(?:Engine|Content|Binaries)$/i.test(e.name))hints.add(dir);
@@ -123,6 +124,7 @@ async function scan(root,options={}){
   }
   await visit('');
   all.sort();
+  options.inventory?.(all);
   const records=await metadata(root,all);
   const groups=new Map(),loose=[],remaining=new Map();
   const label=dir=>base(dir||root);

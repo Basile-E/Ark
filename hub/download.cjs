@@ -5,11 +5,17 @@ const {createHash}=require('node:crypto');
 async function download({address,key,id,folder,signal,progress,unzip,onExecutable}){
   if(!/^[a-f0-9]{64}$/.test(id))throw Error('Identifiant invalide');
   const location=new URL('/api/packages/'+id+'/',address).href;
-  const {files,executable}=JSON.parse((await core.fetchBuffer(location.slice(0,-1),{token:key,signal})).toString());
+  let manifest;
+  do{
+    signal.throwIfAborted();
+    manifest=JSON.parse((await core.fetchBuffer(location.slice(0,-1),{token:key,signal},64*1024*1024)).toString());
+    if(manifest.preparing)progress({label:'Préparation des fichiers sur Ark Server',done:0,total:0,speed:0});
+  }while(manifest.preparing);
+  const {files,executable}=manifest;
   if(!Array.isArray(files)||!files.length)throw Error('Aucun fichier');
   const names=new Set();
   for(const f of files){
-    core.relativePath(f.name);
+    require('./tree.cjs').portablePath(f.name);
     if(!Number.isSafeInteger(f.size)||f.size<0||
        !/^[a-f0-9]{64}$/.test(f.sha256)||names.has(f.name.toLowerCase()))throw Error('Paquet invalide');
     names.add(f.name.toLowerCase());

@@ -7,9 +7,9 @@ function normalize(address){
   if(!url.port&&!/:80\/?$/.test(address))url.port='47821';
   return url;
 }
-function request(url,key,{connectMs=6000,responseMs=30000}={}){
+function request(url,key,{connectMs=6000,responseMs=30000,route='/api/games'}={}){
   return new Promise((resolve,reject)=>{
-    const req=http.get(new URL('/api/games',url),{
+    const req=http.get(new URL(route,url),{
       agent:false,headers:key?{Authorization:'Bearer '+key.trim()}:{}
     });
     let connected=false;
@@ -56,4 +56,10 @@ async function catalogue(address,key){
   if(data?.version!==1||!Array.isArray(data.games))throw Error('Catalogue incompatible');
   return {folder:url.host,scanning:!!data.scanning,games:data.games.map(({name,kind,review,library,id,shared})=>({id,shared,name,kind,review,files:['Bibliothèque : '+library]}))};
 }
-module.exports={catalogue,normalize,probe,request};
+async function browse(address,key,id=''){
+  if(id&&!/^[a-f0-9]{64}$/.test(id))throw Error('Dossier non valide');
+  const {status,data}=await request(normalize(address),key,{route:'/api/files'+(id?'/'+id:'')});
+  if(status!==200||!Array.isArray(data?.items))throw Error('Dossier indisponible. Vérifie la connexion et la version du serveur.');
+  return data.items;
+}
+module.exports={catalogue,normalize,probe,request,browse};

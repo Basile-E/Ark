@@ -3,15 +3,19 @@ let busy=false,games=[];
 function node(tag,text){const n=document.createElement(tag);n.textContent=text;return n}
 let review=false,limit=100;
 const visible=g=>!g.hidden;
+const files=explorer(el('games'),id=>window.server.run('browse',id));
+el('everything').onclick=()=>{review='all';el('query').value='';show()};
 function show(){
+  el('everything').classList.toggle('selected',review==='all');
   const q=el('query').value.toLowerCase();
   const matches=games.filter(g=>(review==='hidden'?g.hidden:!g.hidden&&g.uncertain===review)&&[g.name,g.executable,g.source,g.archiveExe].some(s=>s?.toLowerCase().includes(q)));
-  el('found').textContent='Jeux reconnus ('+games.filter(g=>visible(g)&&!g.uncertain).length+')';
+  el('found').textContent='Détectés ('+games.filter(g=>visible(g)&&!g.uncertain).length+')';
   el('review').textContent='À vérifier ('+games.filter(g=>visible(g)&&g.uncertain).length+')';
   el('found').classList.toggle('selected',!review);
   el('review').classList.toggle('selected',review===true);
   el('hidden').textContent='Masqués ('+games.filter(g=>g.hidden).length+')';
   el('hidden').classList.toggle('selected',review==='hidden');
+  if(review==='all')return files(q);
   el('games').replaceChildren();
   if(!matches.length)el('games').append(node('p',review?'Aucun élément en attente.':'Aucun jeu reconnu ici. Consulte les fichiers à vérifier.'));
   for(const g of matches.slice(0,limit)){
@@ -52,7 +56,7 @@ function show(){
       row.append(reset);
     }
     row.append(hide);
-    if(!g.uncertain&&!g.hidden){
+    if(!g.hidden){
       const toggle=node('button',g.shared?'Ne plus partager':'Partager');
       toggle.onclick=()=>{
         if(g.shared||confirm('Partager les '+g.members.length+' fichiers avec les détenteurs de la clé ?\n'+g.members.join('\n')))run('share',g.id);
@@ -79,7 +83,7 @@ async function run(action,value){
     const s=await window.server.run(action,value);
     el('status').textContent=action==='copy'?'Clé copiée':s.lan?'● Réseau activé':'● Sur ce PC uniquement';
     el('total').textContent=s.games.filter(g=>visible(g)&&!g.uncertain).length+' jeux';
-    el('counts').textContent=s.games.filter(g=>visible(g)&&g.uncertain).length+' à vérifier';
+    el('counts').textContent=s.games.filter(g=>visible(g)&&g.uncertain).length+' à vérifier · '+s.games.filter(g=>g.shared).length+' téléchargeables';
     el('lan').textContent=s.lan?'Désactiver le réseau':'Activer le réseau local';
     el('urls').replaceChildren(...s.urls.map((u,i)=>node('code',u+(i?'  ·  Réseau possible':'  ·  Ce PC uniquement'))));
     el('errors').textContent=s.errors.join('\n');
@@ -88,7 +92,15 @@ async function run(action,value){
     for(const f of s.folders){
       const row=node('article',''),remove=node('button','Retirer du catalogue');
       remove.onclick=()=>run('remove',f);
-      row.append(node('span',f),remove);el('folders').append(row);
+      const enabled=s.automatic.includes(f);
+      const toggle=node('button',enabled?'Revenir au partage manuel':'Tout partager');
+      toggle.classList.toggle('selected',enabled);
+      toggle.onclick=()=>{
+        if(enabled||confirm('Rendre téléchargeables tous les fichiers indexés de cette bibliothèque, y compris les sous-dossiers, fichiers inconnus et les prochains ajouts ? Les éléments masqués restent exclus. Toute personne ayant la clé peut télécharger les paquets.\n'+f))run('automatic',f);
+      };
+      const label=node('span',f);
+      label.append(node('code',enabled?'Partage automatique':'Partage manuel'));
+      row.append(label,toggle,remove);el('folders').append(row);
     }
     games=s.games;show();window.server.ready();
   }catch(e){el('errors').textContent=e.message;el('status').textContent='Erreur'}

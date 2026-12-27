@@ -18,3 +18,5 @@ Pour passer par le navigateur, utiliser Voir les versions, vérifier l’emprein
 2. Ajouter les notes dans updates/releases/VERSION/notes.md. Lancer `python3 scripts/manifest.py CHEMIN_DU_ZIP`. Vérifier les changements apportés aux manifestes.
 3. Sur main, tester, contrôler les fichiers suivis et créer le commit. Lancer `python3 scripts/publish.py CHEMIN_DU_ZIP` avec Git, SSH et GitHub CLI authentifiés. La commande pousse main et le tag, puis crée une release avec les fichiers.
 4. Vérifier la version, les fichiers et leurs empreintes sur GitHub. Si une publication est interrompue, reprendre le brouillon existant sans forcer le tag.
+
+Pour inclure le client macOS, sur un Mac Apple Silicon, exécuter `npm ci --prefix hub` puis `python3 scripts/pack-mac.py ../Ark-VERSION-macOS-arm64.zip` en remplaçant VERSION. Passer ce ZIP en second argument après le ZIP Windows à manifest.py et publish.py.

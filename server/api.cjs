@@ -15,35 +15,48 @@ async function create(dir,port=47821) {
     if(e.code!=='ENOENT')throw e;
     cfg={folders:[],lan:false,key:randomBytes(24).toString('hex')};
   }
-  cfg.approved??={};cfg.edits??={};cfg.preferences??={};cfg.pins??={};
+  cfg.approved??={};cfg.edits??={};cfg.preferences??={};cfg.pins??={};cfg.automatic??=[];
   let index=new Map(),games=[],errors=[],server,busy=false,scanning=false;
+  const {library}=require('./library.cjs');
+  const privateDir=await fs.realpath(dir);
+  let snapshots=new Map(),browser;
+  function rebuild(){browser=library(snapshots,index,allowed,cfg.automatic)}
+  rebuild();
   async function save(){
     await fs.writeFile(file+'.tmp',JSON.stringify(cfg),{mode:0o600});
     await fs.rename(file+'.tmp',file);
   }
+  function automatic(e){return cfg.automatic.includes(e.dir)}
+  function allowed(e){
+    if(e.raw)return browser.packages.get(e.id)===e&&automatic(e);
+    const prefs=cfg.preferences[e.identity];
+    return index.get(e.id)===e&&!prefs?.hidden&&
+      (automatic(e)?!prefs?.blocked:!!cfg.approved[e.id]&&!!e.ready);
+  }
   function publicGames(){
     return games.map(g=>{
       const e=index.get(g.id);
-      return {...g,name:cfg.preferences[e.identity]?.name||g.name,review:e.uncertain&&!e.confirmed,shared:!!e.ready};
+      return {...g,name:cfg.preferences[e.identity]?.name||g.name,review:e.uncertain&&!e.confirmed,shared:allowed(e)};
     });
   }
   function state(){
     const addresses=['127.0.0.1'];
     if(cfg.lan)for(const nic of Object.values(os.networkInterfaces()).flat())
       if(nic.family==='IPv4'&&!nic.internal)addresses.push(nic.address);
-    return {folders:cfg.folders,lan:cfg.lan,key:cfg.key,errors,games:publicGames().map(g=>{
+    return {automatic:cfg.automatic,folders:cfg.folders,lan:cfg.lan,key:cfg.key,errors,games:publicGames().map(g=>{
       const e=index.get(g.id);
       const full=f=>path.join(e.dir,f);
-      return {...g,pinned:e.pinned,hidden:!!cfg.preferences[e.identity]?.hidden,reason:e.confirmed?'Identification manuelle':e.reason,
+      return {...g,automatic:automatic(e),pinned:e.pinned,hidden:!!cfg.preferences[e.identity]?.hidden,reason:e.confirmed?'Identification manuelle':e.reason,
         members:e.files,choices:e.choices.map(full),executable:e.selected?full(e.selected):null,
-        source:full(e.files[0]),archiveExe:e.archiveExe,uncertain:!!e.uncertain&&!e.confirmed&&!e.ready};
+        source:full(e.files[0]),archiveExe:e.archiveExe,uncertain:!!e.uncertain&&!e.confirmed};
     }),urls:addresses.map(ip=>'http://'+ip+':'+server.address().port)};
   }
   async function refresh(){
-    const next=[],issues=[],pending=new Map();
+    const next=[],issues=[],pending=new Map(),inventory=new Map();
     for(const dir of cfg.folders){
       try{
-        for(const g of await scan(dir,{pins:cfg.pins[dir],warn:message=>issues.push(message)}))
+        if(dir===privateDir)throw Error('Profil Ark exclu');
+        for(const g of await scan(dir,{privateDir,inventory:files=>inventory.set(dir,files),pins:cfg.pins[dir],warn:message=>issues.push(message)}))
           next.push(share.register(pending,dir,g));
       }catch(e){issues.push(dir+' · '+(e.code||e.message))}
     }
@@ -54,7 +67,7 @@ async function create(dir,port=47821) {
       entry.confirmed=!!pref?.name&&(!saved||entry.choices.includes(saved));
       if(saved&&!entry.choices.includes(saved)){entry.uncertain=true;entry.reason='Programme choisi absent · nouvelle validation nécessaire'}
       entry.selected=entry.choices.includes(saved)?saved:entry.exe;
-      if(!cfg.approved[id]||pref?.hidden)continue;
+      if(!cfg.approved[id]||pref?.hidden||automatic(entry))continue;
       try{
         await share.prepare(entry);
         if(JSON.stringify(entry.ready)!==JSON.stringify(cfg.approved[id]))throw Error('Contenu modifié');
@@ -63,9 +76,11 @@ async function create(dir,port=47821) {
         issues.push(path.basename(entry.files[0])+' · partage à confirmer');
       }
     }
-    cfg.approved=Object.fromEntries([...pending].filter(([,e])=>e.ready).map(([id,e])=>[id,e.ready]));
+    cfg.approved=Object.fromEntries([...pending]
+      .filter(([id,e])=>e.ready||(automatic(e)&&cfg.approved[id]&&!cfg.preferences[e.identity]?.hidden))
+      .map(([id,e])=>[id,e.ready||cfg.approved[id]]));
     await save();
-    index=pending;games=next;
+    index=pending;games=next;snapshots=inventory;rebuild();
     errors=issues;
   }
   async function listen(){
@@ -75,8 +90,19 @@ async function create(dir,port=47821) {
         res.end(JSON.stringify(data));
       };
       if(req.headers.authorization!=='Bearer '+cfg.key)return reply(401,{error:'Clé requise'});
-      if(req.method==='GET'&&req.url.startsWith('/api/packages/'))
-        return share.serve(index,req,res,reply).catch(()=>res.headersSent?res.destroy():reply(409,{}));
+      if(req.method==='GET'){
+        const list=/^\/api\/files(?:\/([a-f0-9]{64}))?$/.exec(req.url);
+        if(list){
+          const items=browser.browse(list[1]);
+          return items?reply(200,{items}):reply(404,{error:'Dossier indisponible'});
+        }
+        const pkg=/^\/api\/packages\/([a-f0-9]{64})(?:\/\d+)?$/.exec(req.url);
+        if(pkg){
+          if(!index.has(pkg[1]))browser.prepare(pkg[1]);
+          return share.serve(index.has(pkg[1])?index:browser.packages,req,res,reply,allowed)
+            .catch(()=>res.headersSent?res.destroy():reply(409,{}));
+        }
+      }
       if(req.method!=='GET'||req.url!=='/api/games')return reply(404,{error:'Route inconnue'});
       reply(200,{version:1,scanning,games:publicGames().filter(g=>{
         const entry=index.get(g.id);
@@ -91,6 +117,12 @@ async function create(dir,port=47821) {
     busy=true;
     const before=structuredClone(cfg);
     try {
+      if(action==='automatic'){
+        if(!cfg.folders.includes(value))throw Error('Bibliothèque inconnue');
+        cfg.automatic=cfg.automatic.includes(value)?cfg.automatic.filter(f=>f!==value):[...cfg.automatic,value];
+        await refresh();
+        return state();
+      }
       if(action==='pin'){
         const folder=await fs.realpath(value.folder);
         const exe=await fs.realpath(value.exe);
@@ -121,9 +153,13 @@ async function create(dir,port=47821) {
         if(!entry)throw Error('Jeu introuvable');
         const pref=cfg.preferences[entry.identity]??={};
         pref.hidden=!pref.hidden;
-        if(pref.hidden)delete cfg.approved[value];
+        if(pref.hidden){
+          delete cfg.approved[value];
+          if(automatic(entry))pref.blocked=true;
+        }
         await save();
         if(pref.hidden)delete entry.ready;
+        rebuild();
         return state();
       }
       if(action==='edit'){
@@ -132,7 +168,7 @@ async function create(dir,port=47821) {
         if(!entry||!name||name.length>250)throw Error('Titre non valide');
         const exe=entry.choices.find(f=>path.join(entry.dir,f)===value.exe);
         if(entry.choices.length&&!exe)throw Error('Choisis un exécutable de ce jeu');
-        cfg.preferences[entry.identity]={name,exe};
+        cfg.preferences[entry.identity]={...cfg.preferences[entry.identity],name,exe};
         if(entry.pinned)cfg.pins[entry.dir][entry.source]=exe;
         await save();
         entry.confirmed=true;entry.selected=exe;
@@ -142,6 +178,15 @@ async function create(dir,port=47821) {
         const entry=index.get(value);
         if(!entry)throw Error('Jeu introuvable');
         if(cfg.preferences[entry.identity]?.hidden)throw Error('Restaure le jeu avant de le partager');
+        if(automatic(entry)){
+          const pref=cfg.preferences[entry.identity]??={};
+          pref.blocked=!pref.blocked;
+          if(pref.blocked)delete cfg.approved[value];
+          await save();
+          if(pref.blocked)delete entry.ready;
+          rebuild();
+          return state();
+        }
         if(entry.ready)delete entry.ready;
         else await share.prepare(entry);
         if(entry.ready)cfg.approved[value]=entry.ready;
@@ -157,7 +202,10 @@ async function create(dir,port=47821) {
         }
         cfg.folders.push(real);
       }
-      if(action==='remove')cfg.folders=cfg.folders.filter(f=>f!==value);
+      if(action==='remove'){
+        cfg.folders=cfg.folders.filter(f=>f!==value);
+        cfg.automatic=cfg.automatic.filter(f=>f!==value);
+      }
       if(action==='rotate')cfg.key=randomBytes(24).toString('hex');
       if(action==='lan')cfg.lan=!cfg.lan;
       await save();
@@ -172,6 +220,6 @@ async function create(dir,port=47821) {
   }
   await save();
   await listen();
-  return {change,state,close};
+  return {change,state,close,browse:id=>browser.browse(id,true)};
 }
 module.exports={create};
