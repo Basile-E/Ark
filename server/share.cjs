@@ -6,7 +6,10 @@ const core=require('../electron/modules/downloads/privateSourceCore.js');
 
 function register(index,dir,g){
   const id=createHash('sha256').update(JSON.stringify([dir,g.files])).digest('hex');
-  index.set(id,{dir,files:g.files,kind:g.kind,prefix:g.prefix,exe:g.exe,choices:g.choices||[],uncertain:g.uncertain,archiveExe:g.archiveExe});
+  // The editable identity follows the game directory. Approval still binds to the full file list.
+  const source=g.kind==='Dossier portable'?g.files[0].split(path.sep).slice(0,g.prefix).join(path.sep):g.files[0];
+  const identity=createHash('sha256').update(JSON.stringify([dir,g.kind,source])).digest('hex');
+  index.set(id,{identity,source,pinned:g.pinned,reason:g.reason,dir,files:g.files,kind:g.kind,prefix:g.prefix,exe:g.exe,choices:g.choices||[],uncertain:g.uncertain,archiveExe:g.archiveExe});
   return {id,name:g.name,kind:g.kind,review:g.review,library:path.basename(dir)};
 }
 async function resolveFile(entry,rel){

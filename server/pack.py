@@ -11,7 +11,7 @@ with ZipFile(sys.argv[1]) as src, ZipFile(sys.argv[2],'w',ZIP_DEFLATED,compressl
             z.write(root/'hub/node_modules'/name/f,'resources/app/node_modules/'+name+'/'+f)
     for f in ['server/releases.cjs','server/scanner.cjs','server/update.cjs','hub/meta.cjs','hub/style.css','hub/queue.js','hub/personal.cjs','hub/tree.cjs','hub/seven.cjs','hub/download.cjs','hub/unzip.cjs','server/share.cjs','hub/catalog.cjs','hub/main.cjs','hub/preload.cjs','hub/index.html','hub/ui.js','hub/remote.cjs','server/api.cjs','server/main.cjs','server/portable.cjs','server/preload.cjs','server/ui.js','server/index.html','electron/modules/downloads/privateSourceCore.js']:
         z.write(root/f,'resources/app/'+f)
-    z.writestr('resources/app/package.json','{"name":"ark","version":"0.6.1","main":"server/portable.cjs"}')
+    z.writestr('resources/app/package.json','{"name":"ark","version":"0.7.0","main":"server/portable.cjs"}')
     z.writestr('Ark.exe',src.read('electron.exe'))
     z.write(root/'LICENSE','LICENSE-Ascendara.txt')
     z.write(root/'server/Guide.txt','Guide.txt')

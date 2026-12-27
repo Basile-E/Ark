@@ -41,6 +41,15 @@ else app.whenReady().then(async()=>{
       await require('electron').shell.openPath(next.root);
       return api.state();
     }
+    if(action==='pin'){
+      const d=await dialog.showOpenDialog(win,{title:'Choisis le dossier de ce jeu dans une bibliothèque',properties:['openDirectory']});
+      if(d.canceled)return api.state();
+      const f=await dialog.showOpenDialog(win,{title:'Choisis son programme principal',defaultPath:d.filePaths[0],properties:['openFile'],filters:[{name:'Exécutable',extensions:['exe']}]});
+      if(f.canceled)return api.state();
+      const answer=await dialog.showMessageBox(win,{buttons:['Annuler','Associer'],defaultId:0,cancelId:0,message:'Regrouper tout ce dossier en un seul jeu ?',detail:d.filePaths[0]+'\n'+f.filePaths[0]+'\nLes sous-dossiers seront inclus. Choisis uniquement le dossier du jeu.'});
+      if(answer.response!==1)return api.state();
+      value={folder:d.filePaths[0],exe:f.filePaths[0]};
+    }
     if(action==='add'){
       const d=await dialog.showOpenDialog(win,{properties:['openDirectory']});
       if(d.canceled)return api.state();

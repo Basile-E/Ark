@@ -5,7 +5,7 @@ const path=require('node:path');
 const {createHash}=require('node:crypto');
 const {validate,verified,check}=require('./releases.cjs');
 const sha256=createHash('sha256').update('abc').digest('hex');
-const m={schema:1,version:'0.7.0',tag:'v0.7.0',repository:'Basile-E/Ark',channel:'stable',platform:'win32',arch:'x64',asset:'Ark-0.7-Windows-x64.zip',size:3,sha256};
+const m={schema:1,version:'99.0.0',tag:'v99.0.0',repository:'Basile-E/Ark',channel:'stable',platform:'win32',arch:'x64',asset:'Ark-0.7-Windows-x64.zip',size:3,sha256};
 const release={tag_name:m.tag,assets:[{name:m.asset,id:10,state:'uploaded',size:3,digest:'sha256:'+sha256},{name:'windows-x64.json',id:11,size:400}]};
 test('Release stable et contrôle du canal, du tag, du dépôt et du SHA-256',()=>{
   assert.equal(validate(release,m).available,true);

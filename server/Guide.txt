@@ -1,4 +1,4 @@
-Ark Server 0.6.1 — Windows x64 portable
+Ark Server 0.7.0 — Windows x64 portable
 
 Extraire tout le ZIP. Garder les fichiers ensemble.
 Lancer Ark Server.exe et ajouter un dossier parent de jeux.
@@ -96,3 +96,24 @@ Mises à jour à partir de la version 0.6.1
 Depuis la version 0.6.0, télécharger le ZIP 0.6.1 puis choisir « Mises à jour » et « Choisir un ZIP local ». Dès la version 0.6.1, cliquer sur « Vérifier sur GitHub » pour consulter la dernière version stable publique sans jeton GitHub. La clé du réseau local reste nécessaire pour connecter Ark à Ark Server. Le téléchargement direct compare le tag, la plateforme, la taille et le SHA-256. L’application prépare les fichiers dans un nouveau dossier, sans exécution automatique.
 
 Pour passer par le navigateur, utiliser Voir les versions, vérifier l’empreinte du ZIP avec Get-FileHash et SHA256SUMS, puis Choisir un ZIP local. L’empreinte seule ne prouve pas l’origine du paquet. Le ZIP local ne fait pas l’objet de la comparaison automatique avec GitHub. Les versions restent non signées.
+
+Version 0.7.0 — Découverte dans Ark Server
+
+Après la mise à jour, laisser le premier scan se terminer. Utiliser Actualiser la bibliothèque
+pour relancer la recherche. Ark affiche le chemin du programme et la raison du choix.
+L’analyse reste locale. Elle recherche les manifestes Steam, y compris si le dossier sélectionné
+est steamapps/common, les fichiers GOG et les fichiers .item présents dans .egstore.
+Les exécutables Unity et Unreal et les paires SP/MP sont pris en compte.
+La présence du jeu dans le catalogue ne garantit ni sa portabilité ni son lancement.
+
+Dans Modifier, choisir le programme multijoueur si nécessaire. Pour un titre manquant, cliquer
+sur Associer un EXE, sélectionner le dossier du jeu dans une bibliothèque, puis son programme.
+Le dossier entier sera regroupé. Éviter de choisir un répertoire contenant plusieurs jeux.
+Détection automatique retire cette association et les corrections du dossier.
+Les éléments masqués sont exclus du catalogue distant. Les restaurer ne réactive pas leur partage.
+Le titre et les corrections restent associés au dossier portable tant que son chemin ne change pas.
+Après modification du contenu, vérifier la liste des fichiers puis autoriser à nouveau le partage.
+
+Le scan des ZIP est intégré. Installer 7-Zip sous Program Files sur le serveur pour examiner
+les fichiers 7z et RAR non chiffrés. Une archive non lisible reste dans À vérifier.
+La lecture des archives liste les fichiers sans exécuter de programme.

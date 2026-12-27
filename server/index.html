@@ -7,16 +7,16 @@
 dialog{background:#172231;color:white;width:min(760px,93%);border:1px solid #425570;border-radius:16px;padding:24px}dialog::backdrop{background:#070913bc}
 select,dialog input{width:100%;margin:8px 0 18px;font:inherit;background:#253349;color:white;padding:10px;border-radius:8px}
 </style>
-<header><strong><b>◈</b> Ark Server <small>0.6.1</small></strong><small id="status">Démarrage…</small><button id="scan">Actualiser la bibliothèque</button> <button id="update" title="Rechercher une version sur GitHub ou utiliser un ZIP local">Mises à jour</button></header>
-<section><h1 id="total">—</h1><span id="counts">Catalogue</span><button id="add">+ Ajouter un dossier</button></section>
+<header><strong><b>◈</b> Ark Server <small style="font-size:12px">v0.7.0</small></strong><small id="status">Démarrage…</small><button id="scan">Actualiser la bibliothèque</button> <button id="update" title="Rechercher une version sur GitHub ou utiliser un ZIP local">Mises à jour</button></header>
+<section><h1 id="total">—</h1><span id="counts">Catalogue</span><button id="pin">Associer un EXE</button><button id="add">+ Ajouter un dossier</button></section>
 <h2>Bibliothèques</h2><div id="folders"></div><p id="errors" role="alert"></p>
 <h2>Connexion au launcher</h2><div id="urls"></div><p>Le mode réseau partage les titres sur toutes les interfaces IPv4. Utilise-le uniquement sur un réseau privé de confiance. La clé circule en HTTP non chiffré.</p>
 <button id="lan"></button> <button id="copy">Copier la clé</button> <button id="rotate">Renouveler la clé</button>
-<h2>Catalogue</h2><p>Partager autorise le téléchargement des fichiers sélectionnés. Les partages sont conservés après vérification au démarrage. Pour un dossier portable, tous les fichiers ordinaires des sous-dossiers sont inclus.</p><button id="found">Jeux reconnus</button> <button id="review">À vérifier</button>
+<h2>Catalogue</h2><p>Partager autorise le téléchargement des fichiers sélectionnés. Les partages sont conservés après vérification au démarrage. Pour un dossier portable, tous les fichiers ordinaires des sous-dossiers sont inclus.</p><button id="found">Jeux reconnus</button> <button id="review">À vérifier</button> <button id="hidden">Masqués</button>
 <dialog id="editor"><h2>Identifier le jeu</h2><label>Nom du jeu<input maxlength="250" id="title"></label><label id="exeField">Programme principal<select id="exe"></select></label><p>Fichier source</p><code id="source"></code><p>La validation ajoute ce titre au catalogue. Le partage des fichiers reste séparé.</p><button class="selected" id="submit">Enregistrer</button> <button id="cancel">Annuler</button></dialog>
-<input placeholder="Rechercher un jeu ou un chemin"  type="search" id="query"><div id="games"></div>
+<input placeholder="Rechercher un titre, un EXE ou un dossier"  type="search" id="query"><div id="games"></div>
 <dialog id="updates"><h2>Mettre à jour Ark Server</h2>
-<p>Version 0.6.1 · Windows x64 · Canal stable</p>
+<p>Version 0.7.0 · Windows x64 · Canal stable</p>
 <p>Recherche la dernière version publique d’Ark sur GitHub. Tu pourras confirmer le téléchargement avant son démarrage.</p>
 <p role="status" id="notice"></p>
 <button class="selected" id="online">Vérifier sur GitHub</button> <button id="page">Voir les versions</button>

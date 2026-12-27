@@ -24,3 +24,9 @@ hub/node_modules/.bin/electron hub
 ```
 
 Sous Windows, utiliser les fichiers de la version portable après extraction complète. Le serveur utilise HTTP sur un réseau privé de confiance. Les identifiants et les jeux restent hors du dépôt.
+
+## Découverte de jeux dans Ark Server
+
+Le serveur utilise les fichiers de la bibliothèque, les manifestes locaux et les noms des programmes pour préparer le catalogue. « À vérifier » regroupe les résultats ambigus. « Associer un EXE » permet de définir un dossier de jeu et son programme principal. Les archives 7z et RAR nécessitent 7-Zip sur le serveur pour être inspectées. Les corrections locales et les autorisations de partage sont enregistrées séparément.
+
+Les scénarios de découverte sont couverts par [les tests du scanner](server/scanner.test.cjs) et [les tests de découverte](server/discovery.test.cjs). Ils utilisent des fichiers factices et ne lancent aucun jeu.

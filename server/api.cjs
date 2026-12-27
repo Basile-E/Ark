@@ -15,14 +15,17 @@ async function create(dir,port=47821) {
     if(e.code!=='ENOENT')throw e;
     cfg={folders:[],lan:false,key:randomBytes(24).toString('hex')};
   }
-  cfg.approved??={};cfg.edits??={};
+  cfg.approved??={};cfg.edits??={};cfg.preferences??={};cfg.pins??={};
   let index=new Map(),games=[],errors=[],server,busy=false,scanning=false;
   async function save(){
     await fs.writeFile(file+'.tmp',JSON.stringify(cfg),{mode:0o600});
     await fs.rename(file+'.tmp',file);
   }
   function publicGames(){
-    return games.map(g=>({...g,name:cfg.edits[g.id]?.name||g.name,shared:!!index.get(g.id)?.ready}));
+    return games.map(g=>{
+      const e=index.get(g.id);
+      return {...g,name:cfg.preferences[e.identity]?.name||g.name,review:e.uncertain&&!e.confirmed,shared:!!e.ready};
+    });
   }
   function state(){
     const addresses=['127.0.0.1'];
@@ -31,22 +34,27 @@ async function create(dir,port=47821) {
     return {folders:cfg.folders,lan:cfg.lan,key:cfg.key,errors,games:publicGames().map(g=>{
       const e=index.get(g.id);
       const full=f=>path.join(e.dir,f);
-      return {...g,members:e.files,choices:e.choices.map(full),executable:e.selected?full(e.selected):null,
-        source:full(e.files[0]),archiveExe:e.archiveExe,uncertain:!!e.uncertain&&!cfg.edits[g.id]&&!e.ready};
+      return {...g,pinned:e.pinned,hidden:!!cfg.preferences[e.identity]?.hidden,reason:e.confirmed?'Identification manuelle':e.reason,
+        members:e.files,choices:e.choices.map(full),executable:e.selected?full(e.selected):null,
+        source:full(e.files[0]),archiveExe:e.archiveExe,uncertain:!!e.uncertain&&!e.confirmed&&!e.ready};
     }),urls:addresses.map(ip=>'http://'+ip+':'+server.address().port)};
   }
   async function refresh(){
     const next=[],issues=[],pending=new Map();
     for(const dir of cfg.folders){
       try{
-        for(const g of await scan(dir))
+        for(const g of await scan(dir,{pins:cfg.pins[dir],warn:message=>issues.push(message)}))
           next.push(share.register(pending,dir,g));
       }catch(e){issues.push(dir+' · '+(e.code||e.message))}
     }
     for(const [id,entry] of pending){
-      const saved=cfg.edits[id]?.exe;
+      if(cfg.edits[id]&&!cfg.preferences[entry.identity])cfg.preferences[entry.identity]=cfg.edits[id];
+      const pref=cfg.preferences[entry.identity];
+      const saved=entry.pinned?entry.exe:pref?.exe;
+      entry.confirmed=!!pref?.name&&(!saved||entry.choices.includes(saved));
+      if(saved&&!entry.choices.includes(saved)){entry.uncertain=true;entry.reason='Programme choisi absent · nouvelle validation nécessaire'}
       entry.selected=entry.choices.includes(saved)?saved:entry.exe;
-      if(!cfg.approved[id])continue;
+      if(!cfg.approved[id]||pref?.hidden)continue;
       try{
         await share.prepare(entry);
         if(JSON.stringify(entry.ready)!==JSON.stringify(cfg.approved[id]))throw Error('Contenu modifié');
@@ -70,7 +78,10 @@ async function create(dir,port=47821) {
       if(req.method==='GET'&&req.url.startsWith('/api/packages/'))
         return share.serve(index,req,res,reply).catch(()=>res.headersSent?res.destroy():reply(409,{}));
       if(req.method!=='GET'||req.url!=='/api/games')return reply(404,{error:'Route inconnue'});
-      reply(200,{version:1,scanning,games:publicGames().filter(g=>!index.get(g.id).uncertain||cfg.edits[g.id]||g.shared)});
+      reply(200,{version:1,scanning,games:publicGames().filter(g=>{
+        const entry=index.get(g.id);
+        return !cfg.preferences[entry.identity]?.hidden&&(!entry.uncertain||entry.confirmed||g.shared);
+      })});
     });
     await new Promise((ok,fail)=>server.once('error',fail).listen(port,cfg.lan?'0.0.0.0':'127.0.0.1',ok));
   }
@@ -80,20 +91,57 @@ async function create(dir,port=47821) {
     busy=true;
     const before=structuredClone(cfg);
     try {
+      if(action==='pin'){
+        const folder=await fs.realpath(value.folder);
+        const exe=await fs.realpath(value.exe);
+        const inside=(a,b)=>{const r=path.relative(a,b);return !path.isAbsolute(r)&&r!=='..'&&!r.startsWith('..'+path.sep)};
+        const library=cfg.folders.find(f=>inside(f,folder));
+        if(!library||!inside(folder,exe)||!exe.toLowerCase().endsWith('.exe')||!(await fs.stat(exe)).isFile())
+          throw Error('Choisis un dossier de jeu dans une bibliothèque et un EXE situé dans ce dossier.');
+        const part=path.relative(library,folder);
+        const pins=cfg.pins[library]??={};
+        if(['__proto__','constructor','prototype'].includes(part))throw Error('Nom de dossier réservé');
+        if(Object.keys(pins).some(other=>other!==part&&(inside(other,part)||inside(part,other))))
+          throw Error('Un dossier de jeu déjà associé recouvre cette sélection.');
+        pins[part]=path.relative(library,exe);
+        await refresh();
+        return state();
+      }
+      if(action==='unpin'){
+        const entry=index.get(value);
+        if(!entry||!entry.pinned)throw Error('Dossier introuvable');
+        delete cfg.pins[entry.dir][entry.source];
+        delete cfg.preferences[entry.identity];
+        delete cfg.edits[value];
+        await refresh();
+        return state();
+      }
+      if(action==='hide'){
+        const entry=index.get(value);
+        if(!entry)throw Error('Jeu introuvable');
+        const pref=cfg.preferences[entry.identity]??={};
+        pref.hidden=!pref.hidden;
+        if(pref.hidden)delete cfg.approved[value];
+        await save();
+        if(pref.hidden)delete entry.ready;
+        return state();
+      }
       if(action==='edit'){
         const entry=index.get(value.id);
         const name=value.name.trim();
         if(!entry||!name||name.length>250)throw Error('Titre non valide');
         const exe=entry.choices.find(f=>path.join(entry.dir,f)===value.exe);
         if(entry.choices.length&&!exe)throw Error('Choisis un exécutable de ce jeu');
-        cfg.edits[value.id]={name,exe};
+        cfg.preferences[entry.identity]={name,exe};
+        if(entry.pinned)cfg.pins[entry.dir][entry.source]=exe;
         await save();
-        entry.selected=exe;
+        entry.confirmed=true;entry.selected=exe;
         return state();
       }
       if(action==='share'){
         const entry=index.get(value);
         if(!entry)throw Error('Jeu introuvable');
+        if(cfg.preferences[entry.identity]?.hidden)throw Error('Restaure le jeu avant de le partager');
         if(entry.ready)delete entry.ready;
         else await share.prepare(entry);
         if(entry.ready)cfg.approved[value]=entry.ready;
