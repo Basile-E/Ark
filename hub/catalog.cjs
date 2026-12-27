@@ -36,7 +36,7 @@ async function scan(root) {
         continue;
       }
       const ext = path.extname(file).slice(1).toLowerCase();
-      if (core.TYPES.has(ext) || ['dmg','msi','appimage'].includes(ext))
+      if (core.TYPES.has(ext) || ['dmg','msi','appimage','nes','snes','sfc','gb','gbc','gba','n64','z64','nds','3ds','chd','rvz','wbfs','cso','xci','nsp','rom'].includes(ext))
         add(core.cleanTitle(path.parse(file).name)||file,ext.toUpperCase(),[file]);
     }
     for (const entry of entries)

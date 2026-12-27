@@ -5,7 +5,11 @@ app.setPath('userData',path.join(app.getPath('appData'),'GameHub-Server'));
 if(!app.requestSingleInstanceLock())app.quit();
 else app.whenReady().then(async()=>{
   const smoke=process.argv.includes('--smoke');
-  const api=await require('./api.cjs').create(smoke?require('node:fs').mkdtempSync(path.join(app.getPath('temp'),'gh-test-')):app.getPath('userData'),smoke?0:47821,()=>{if(!win.isDestroyed())win.webContents.send('uploaded')});
+  const api=await require('./api.cjs').create(smoke?require('node:fs').mkdtempSync(path.join(app.getPath('temp'),'gh-test-')):app.getPath('userData'),smoke?0:47821,()=>{if(!win.isDestroyed())win.webContents.send('uploaded')},async(url,name,folder)=>{
+    const result=await dialog.showMessageBox(win,{type:'question',buttons:['Refuser','Télécharger'],defaultId:0,cancelId:0,
+      message:'Télécharger '+name+' sur ce serveur ?',detail:url+'\n\nDestination · '+folder+'\nVérifie la source. Le fichier peut être partagé automatiquement après le scan.'});
+    return result.response===1;
+  });
   const win=new BrowserWindow({width:1060,height:760,minWidth:760,minHeight:520,autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true}});
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   win.webContents.on('will-navigate',e=>e.preventDefault());

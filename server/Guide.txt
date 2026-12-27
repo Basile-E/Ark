@@ -1,4 +1,4 @@
-Ark Server 0.7.5 — Windows x64 portable
+Ark Server 0.8.0 — Windows x64 portable
 
 Extraire tout le ZIP. Garder les fichiers ensemble.
 Lancer Ark Server.exe et ajouter un dossier parent de jeux.
@@ -144,3 +144,16 @@ Après analyse, clique sur Relier à IGDB pour rechercher par lots les identifia
 Steam et GOG via Wikidata. Les liens uniques sont conservés dans le profil serveur.
 Recharge ensuite le catalogue dans Ark. Pour compléter une fiche sur cet appareil,
 saisis le lien ou le numéro IGDB puis clique sur Relier via Wikidata.
+
+Version 0.8 — Interface Ark
+Utilise la barre flottante pour ouvrir Accueil, Découvrir, Bibliothèque, Téléchargements,
+Ark Server, Sur cet appareil, Émulation, Recompilation et Paramètres.
+Dans Paramètres, choisis le thème et le comportement de la barre, configure Steam,
+importe un jeu, synchronise les favoris et les sections ou recherche une mise à jour.
+Les favoris et sections du catalogue sont partagés entre les détenteurs de la clé.
+Le classement en Émulation ou Recompilation se fait sur la fiche. Les ROM reconnues
+par extension sont proposées dans Émulation. Aucun émulateur ou compilateur n’est installé.
+Pour télécharger sur le serveur, active Recevoir ici sur le serveur. Dans Téléchargements,
+envoie un lien HTTPS direct public sans paramètres. Confirme sur le PC serveur.
+Un seul transfert entrant à la fois. Aucun lancement automatique. Le mode Tout partager
+rend les nouveaux fichiers accessibles aux clients après analyse.

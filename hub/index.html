@@ -1,21 +1,40 @@
 <!doctype html><html lang="fr"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'none'; style-src 'self' 'unsafe-inline'">
-<title>Ark · Bibliothèque</title><link rel="stylesheet" href="style.css">
-<body><aside><strong><b>◈</b> Ark</strong>
-<small>ESPACE PERSONNEL</small>
-<nav><button data-tab="all">Bibliothèque</button><button data-tab="local">Sur cet appareil</button><button data-tab="queue">Transferts <i id="count"></i></button></nav>
-<small>SOURCES</small>
-<button id="choose">＋ Dossier local</button><button id="import">＋ Jeu installé</button><button id="settings">Connexion serveur</button>
-<button id="send">↑ Envoyer au serveur</button><button id="update">Mises à jour</button><footer><span id="connection">○ Hors connexion</span><br><small style="letter-spacing:.5px">Ark · v0.7.5</small></footer></aside>
-<main><header><h1 id="heading">Bibliothèque</h1><input type="search" id="search" placeholder="Rechercher un jeu" aria-label="Rechercher un jeu"></header>
+<title>Ark · Bibliothèque</title><link rel="stylesheet" href="themes.css"><link rel="stylesheet" href="style.css">
+<body>
+<header><button id="brand" aria-label="Accueil"><svg width="35" height="32" viewBox="0 0 42 36"><path fill="currentColor" d="M1 34 19 2h5l17 32h-9L21.5 13 10 34zm14 0 6-11 6 11z"/></svg>Ark</button>
+<input type="search" id="search" placeholder="Rechercher un jeu" aria-label="Rechercher un jeu">
+<button id="settings"><span id="connection">○ Hors connexion</span></button><button id="send" class="accent">↑ Envoyer au serveur</button></header>
+<nav id="dock" aria-label="Navigation"></nav>
+<main><h1 id="heading">Accueil</h1>
+<section id="prefs" hidden>
+<h2>Apparence</h2><div id="themes"></div>
+<label>Couleur principale <input type="color" id="tint"></label>
+<label><input type="checkbox" id="motion" checked> Animations</label>
+<label><input type="checkbox" id="compact" checked> Réduire la navigation au défilement</label>
+<h2>Bibliothèque</h2><label><input id="auto" type="checkbox"> Fiches Steam automatiques</label>
+<button id="choose">Ajouter un dossier local</button><button id="import">Importer un jeu installé</button>
+<h2>Ark Server</h2><button id="openNetwork">Connexion et clé</button><button id="sync">Synchroniser maintenant</button>
+<p>Les favoris et sections des jeux du serveur sont communs aux appareils connectés. Les jeux locaux restent sur cet appareil.</p>
+<h2>Ark · v0.8.0</h2><button id="update">Mises à jour</button>
+</section>
 <div id="status" role="status"></div>
 <div id="updateInfo" role="status"></div><div id="uploadInfo" role="status"></div><button hidden id="cancelUpload">Annuler l’envoi</button>
 <dialog id="sendDialog"><h2>Envoyer au serveur</h2><p>Choisis un jeu complet ou un fichier à copier sur Ark Server.</p>
 <button id="sendFolder" class="accent">Dossier</button> <button id="sendFile">Fichier</button> <button id="closeSend">Annuler</button></dialog>
-<section id="shelf"><div id="categories"><button id="detected">Détectés</button> <button id="review">À vérifier</button> <button id="everything">Tout</button></div><div id="explorer" hidden></div><div class="tools"><select id="filter" aria-label="État"><option>Tous les états</option><option>Disponible</option><option>Téléchargé</option><option>Installé</option><option>Catalogue</option><option>Détecté</option></select>
-<span id="total"></span><label><input id="auto" type="checkbox"> Fiches Steam automatiques</label></div>
+<section id="shelf">
+<section id="store" hidden><label>Explorer Steam<select id="storeFilter"><option value="">Choisir une sélection…</option><option value="top_sellers">Meilleures ventes</option><option value="new_releases">Nouveautés</option><option value="specials">Promotions</option><option value="coming_soon">À venir</option></select></label><div id="storeResults"></div></section>
+<div id="featured"  hidden></div>
+<div class="row"><h2 id="subtitle"></h2><button id="shuffle" hidden>Autre sélection ↻</button></div>
+<div id="sectionHelp" hidden></div><div id="categories"><button id="detected">Détectés</button> <button id="review">À vérifier</button> <button id="everything">Tout</button></div><div id="explorer" hidden></div><div class="tools"><select id="filter" aria-label="État"><option>Tous les états</option><option>Disponible</option><option>Téléchargé</option><option>Installé</option><option>Catalogue</option><option>Détecté</option></select>
+<select id="sort" aria-label="Trier"><option>Ordre du catalogue</option><option>Nom A–Z</option><option>Favoris en premier</option></select>
+<select id="genre" aria-label="Genre"><option>Tous les genres</option></select>
+<button id="stars" aria-pressed="false">☆ Favoris</button><span id="total"></span></div>
 <div id="intro"><small>PREMIÈRE CONNEXION</small><h2>Retrouve tes jeux</h2><p>Connecte ton Ark Server pour télécharger tes jeux ou analyse un dossier de cet appareil.</p><button id="start" class="accent">Connecter le serveur</button> <button id="browse">Choisir un dossier</button></div>
 <div id="grid"></div></section>
-<section id="queue" hidden><p id="destination"></p><button id="change">Choisir la destination</button><div id="jobs"></div></section>
+<section id="queue" hidden>
+<div class="panel"><h2>Télécharger sur Ark Server</h2><p>Le serveur reçoit le fichier dans sa bibliothèque de réception après confirmation sur le PC serveur. Utilise un lien HTTPS direct et public.</p>
+<form id="direct"><input type="url" required id="source" placeholder="https://…/jeu.zip" aria-label="Lien HTTPS public"><button class="accent">Envoyer le lien</button></form>
+<p id="serverJob" role="status"></p></div><h2>Sur cet appareil</h2><p id="destination"></p><button id="change">Choisir la destination</button><div id="jobs"></div></section>
 </main>
 <dialog id="network"><form method="dialog"><button class="x">Fermer</button></form><small>ARK SERVER</small><h2>Connexion au serveur</h2>
 <label>Adresse du serveur<input id="address" value="127.0.0.1:47821"></label>
@@ -24,4 +43,4 @@
 <p id="feedback" role="status">Utilise un réseau privé de confiance. La connexion HTTP est en clair.</p>
 <button id="connect" class="accent">Voir le catalogue</button> <button id="probe">Tester la connexion</button> <button id="forget">Oublier</button></dialog>
 <dialog id="detail"></dialog>
-<script src="queue.js"></script><script src="files.js"></script><script src="ui.js"></script></body></html>
+<script src="queue.js"></script><script src="files.js"></script><script src="shell.js"></script><script src="ui.js"></script></body></html>

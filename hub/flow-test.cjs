@@ -33,6 +33,12 @@ app.once('browser-window-created',(_,win)=>{
       await fs.writeFile(incoming,'envoi');
       const result=await win.webContents.executeJavaScript(`(async()=>{
         const wait=async fn=>{for(let i=0;i<100;i++){if(fn())return;await new Promise(r=>setTimeout(r,40))}throw Error(document.body.innerText)};
+        const click=selector=>document.querySelector(selector).click();
+        if(document.querySelectorAll('#dock button').length!==9)throw Error('Navigation');
+        click('[data-tab=prefs]');
+        click('#themes [data-theme=midnight]');
+        if(document.documentElement.dataset.theme!=='midnight')throw Error('Thème');
+        click('[data-tab=home]');
         document.querySelector('#start').click();
         document.querySelector('#address').value='${s.urls[0]}';
         document.querySelector('#key').value='${s.key}';
@@ -44,6 +50,14 @@ app.once('browser-window-created',(_,win)=>{
         document.querySelector('#review').click();
         await wait(()=>document.querySelectorAll('.card').length===2);
         await wait(()=>document.querySelectorAll('.card .art img').length===2);
+        click('.card');
+        const section=document.querySelector('#detail select');
+        section.value='recomp';section.dispatchEvent(new Event('change'));
+        await wait(()=>document.querySelector('#detail select')!==section);
+        click('#detail .x');
+        click('[data-tab=recomp]');
+        if(document.querySelectorAll('.card').length!==1)throw Error('Section');
+        click('[data-tab=all]');click('#review');
         for(const n of ['Archive','Demo']){
           Array.from(document.querySelectorAll('.card')).find(el=>el.title===n).click();
           document.querySelector('#detail .accent').click();

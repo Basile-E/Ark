@@ -20,7 +20,7 @@ function all(){
   for(const g of local){
     const match=known.get(g.id);
     if(match?.arkGameId&&(!g.arkGameId||g.arkGameId===match.arkGameId)){
-      g.arkGameId=match.arkGameId;g.externalIds=match.externalIds;
+      g.organize=match.organize;g.arkGameId=match.arkGameId;g.externalIds=match.externalIds;
     }
   }
   return [...local,...remote.filter(g=>!ids.has(g.id)),...scanned];
@@ -46,31 +46,41 @@ for(const button of $('categories').children)button.onclick=()=>{
   category=button.id;$('search').value='';$('filter').selectedIndex=0;render();
 };
 function render(){
-  const raw=tab==='all'&&category==='everything';
-  $('categories').hidden=tab!=='all'||!host;
+  const raw=['all','nas'].includes(tab)&&category==='everything';
+  $('categories').hidden=!['all','nas'].includes(tab)||(!host&&tab==='nas');
   for(const button of $('categories').children)button.classList.toggle('accent',button.id===category);
   $('explorer').hidden=!raw;
   $('filter').parentElement.style.display=raw?'none':'';
   $('search').placeholder=raw?'Rechercher dans ce dossier':'Rechercher un jeu';
   $('grid').replaceChildren();
+  $('featured').hidden=$('sectionHelp').hidden=$('shuffle').hidden=true;$('subtitle').textContent='';
   if(raw){$('intro').hidden=true;return files($('search').value.toLowerCase())}
   const q=$('search').value.toLowerCase(),list=all();
-  const shown=list.filter(g=>(tab!=='all'||!!g.review===(category==='review'))&&(tab!=='local'||g.root||!g.id)&&(!$('filter').selectedIndex||state(g)===$('filter').value)&&g.name.toLowerCase().includes(q));
+  const shown=filterView(list,q);
   $('total').textContent=shown.length+' jeu'+(shown.length===1?'':'s');
-  $('intro').hidden=!!list.length||!!host;
+  $('intro').hidden=!!list.length||!!host||!['home','nas','all','local'].includes(tab);
+  $('filter').parentElement.style.display=list.length?'':'none';
   const grid=$('grid');grid.replaceChildren();
-  if(!shown.length&&list.length)grid.append(node('p','Aucun résultat dans cette vue.'));
+  if(!shown.length&&$('intro').hidden&&tab!=='discover')grid.append(node('p','Aucun résultat dans cette vue.'));
   for(const g of shown){
     const card=action('',()=>details(g),'card'),cap=node('div','','caption');
+    if(groupOf(g).favorite)cap.append(node('b','★'));
     card.title=g.name;card.dataset.title=g.name;card.dataset.key=gameKey(g);
     cap.append(node('span',g.name),node('small',state(g)+'  ·  '+(g.kind||'Windows')+(g.review?' · À vérifier':'')));
     card.append(art(g),cap);grid.append(card);
   }
 }
 function select(view){
-  tab=view;
-  document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);if(b.dataset.tab===tab)$('heading').textContent=b.firstChild.textContent});
-  $('queue').hidden=tab!=='queue';$('shelf').hidden=$('search').hidden=tab==='queue';
+  tab=view;scrollTo(0,0);
+  $('store').hidden=view!=='discover';
+  $('heading').hidden=view==='home';
+  $('prefs').hidden=view!=='prefs';
+  $('stars').setAttribute('aria-pressed','false');
+  $('genre').selectedIndex=0;category='detected';
+  const page=$(view==='prefs'?'prefs':view==='queue'?'queue':'shelf');
+  page.classList.remove('fade-in');void page.offsetWidth;page.classList.add('fade-in');
+  document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);if(b.dataset.tab===tab)$('heading').textContent=pages[tab][0]});
+  $('queue').hidden=tab!=='queue';$('shelf').hidden=$('search').hidden=['prefs','queue'].includes(tab);
   $('filter').selectedIndex=0;$('search').value='';render();drawQueue();
 }
 async function refresh(init=false){
@@ -103,7 +113,7 @@ async function populate(){
               const m=await api.meta(g.name,mode,g.externalIds?.steam,key);
               if(m&&!covers.has(key)&&!looked.has('clear'+key)){
                 covers.set(key,m);
-                for(const el of document.querySelectorAll('.card'))if(el.dataset.key===key)el.querySelector('.art').replaceWith(art(g));
+                for(const el of document.querySelectorAll('.card,#featured button'))if(el.dataset.key===key)el.querySelector('.art').replaceWith(art(g));
                 if($('detail').open&&current&&gameKey(current)===key&&!$('detail').querySelector('input[placeholder]')?.value)details(current);
               }
             }catch(e){looked.delete(mode+key);$('status').textContent='Fiche indisponible pour '+g.name+' · '+msg(e)}
@@ -112,7 +122,7 @@ async function populate(){
         await Promise.all(Array.from({length:mode==='auto'?3:6},worker));
       }
     }while(again);
-  }finally{running=false}
+  }finally{running=false;if(!['queue','prefs'].includes(tab)&&category!=='everything')render()}
 }
 $('auto').checked=localStorage.getItem('auto')==='yes';
 $('auto').onchange=()=>{
@@ -128,6 +138,7 @@ function details(g){
   current=g;
   const d=$('detail'),m=covers.get(gameKey(g));
   d.replaceChildren(action('Fermer',()=>d.close(),'x'),node('small',state(g).toUpperCase()+'  /  '+(g.kind||'Windows')),art(g),node('h2',m?.title||g.name));
+  organize(g,d);
   if(m)d.append(node('p',[m.developer,m.date,m.genres].filter(Boolean).join(' · ')),node('p',m.description));
   d.append(node('p',g.root||g.files?.join('\n')||''));
   if(g.review)d.append(node('p','Regroupement à vérifier dans le dossier source.'));
@@ -221,7 +232,7 @@ async function connect(test){
     if(locked())throw Error('Termine ou retire les transferts avant de changer de connexion.');
     const data=await api.remote(address,$('key').value,$('remember').checked);
     if($('remember').checked){$('key').value='';$('key').placeholder=(await api.list()).stored?'Clé mémorisée':'Clé du serveur'}
-    category='detected';files('',[]);remote=data.games;host=data.folder;
+    category='detected';files('',[]);remote=data.games;$('serverJob').textContent='';host=data.folder;
     $('connection').textContent='● '+host;
     $('status').textContent=data.scanning?'Vérification en cours sur le serveur. Recharge ensuite le catalogue.':host+' · '+remote.length+' titres sur le serveur';
     $('network').close();$('feedback').textContent='Catalogue chargé.';select('all');populate();
@@ -232,7 +243,7 @@ $('connect').onclick=()=>connect(false);$('probe').onclick=()=>connect(true);
 $('settings').onclick=$('start').onclick=()=>$('network').showModal();
 $('forget').onclick=async()=>{
   if(locked()){$('feedback').textContent='Retire les transferts en cours avant de déconnecter le serveur.';return}
-  await api.forget();host='';category='detected';remote=[];$('key').value=$('address').value='';$('remember').checked=false;
+  await api.forget();$('serverJob').textContent='';host='';category='detected';remote=[];$('key').value=$('address').value='';$('remember').checked=false;
   $('key').placeholder='Clé du serveur';$('connection').textContent='○ Hors connexion';$('feedback').textContent='Connexion oubliée';$('status').textContent='';render();
 };
 $('choose').onclick=$('browse').onclick=async()=>{
@@ -245,9 +256,10 @@ $('import').onclick=async()=>{
 };
 $('address').oninput=()=>{$('key').value='';$('key').placeholder='Clé du serveur'};
 $('change').onclick=pick;
+setupShell();
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>select(b.dataset.tab));
 $('search').oninput=$('filter').onchange=render;
-select('all');refresh(true);
+select('home');refresh(true);
 
 api.activity((type,value)=>{
   if(type==='update')$('updateInfo').textContent=value==='extract'?'Archive vérifiée · Extraction…':'Mise à jour · '+value+' %';

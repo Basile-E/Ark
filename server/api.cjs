@@ -6,7 +6,7 @@ const path = require('node:path');
 const os = require('node:os');
 const {scan} = require('./scanner.cjs');
 
-async function create(dir,port=47821,onUpload=()=>{}) {
+async function create(dir,port=47821,onUpload=()=>{},approve=async()=>false) {
   await fs.mkdir(dir,{recursive:true});
   const file=path.join(dir,'server.json');
   let cfg;
@@ -19,6 +19,7 @@ async function create(dir,port=47821,onUpload=()=>{}) {
   let index=new Map(),games=[],errors=[],server,busy=false,scanning=false;
   const {library}=require('./library.cjs');
   const privateDir=await fs.realpath(dir);
+  let direct=null;
   let snapshots=new Map(),browser;
   function rebuild(){browser=library(snapshots,index,allowed,cfg.automatic)}
   rebuild();
@@ -36,7 +37,7 @@ async function create(dir,port=47821,onUpload=()=>{}) {
   function publicGames(){
     return games.map(g=>{
       const e=index.get(g.id);
-      return {...g,externalIds:{...g.externalIds,...cfg.links?.[g.arkGameId]},name:cfg.preferences[e.identity]?.name||g.name,review:e.uncertain&&!e.confirmed,shared:allowed(e)};
+      return {...g,organize:cfg.groups?.[g.arkGameId],externalIds:{...g.externalIds,...cfg.links?.[g.arkGameId]},name:cfg.preferences[e.identity]?.name||g.name,review:e.uncertain&&!e.confirmed,shared:allowed(e)};
     });
   }
   function state(){
@@ -91,6 +92,41 @@ async function create(dir,port=47821,onUpload=()=>{}) {
       };
       if(req.headers.authorization!=='Bearer '+cfg.key)return reply(401,{error:'Clé requise'});
       const inbox=cfg.folders.includes(cfg.inbox)&&cfg.inbox!==privateDir?cfg.inbox:null;
+      if(req.method==='GET'&&req.url==='/api/direct')return reply(200,{message:direct||'Aucun téléchargement sur le serveur.'});
+      if(req.method==='POST'&&['/api/direct','/api/organize'].includes(req.url)){
+        if(busy)return reply(409,{error:'Serveur occupé'});
+        if(!Number(req.headers['content-length'])||Number(req.headers['content-length'])>4096)return reply(400,{error:'Requête invalide'});
+        busy=true;
+        return (async()=>{
+          let body='';
+          req.setEncoding('utf8');
+          for await(const part of req)body+=part;
+          const data=JSON.parse(body);
+          if(req.url==='/api/organize'){
+            const game=games.find(g=>g.id===data.id);
+            if(!game||cfg.preferences[index.get(game.id).identity]?.hidden||typeof data.favorite!=='boolean'||!['games','emu','recomp'].includes(data.section))
+              return reply(400,{error:'Jeu ou section invalide'});
+            cfg.groups??={};
+            const before=cfg.groups[game.arkGameId];
+            cfg.groups[game.arkGameId]={favorite:data.favorite,section:data.section};
+            try{await save()}catch(e){cfg.groups[game.arkGameId]=before;throw e}
+            return reply(200,{ok:true});
+          }
+          if(!inbox)return reply(403,{error:'Active Recevoir ici dans Ark Server.'});
+          require('./direct.cjs').target(data.url);
+          direct='Confirmation requise sur Ark Server…';
+          reply(202,{message:direct});
+          try{
+            const name=await require('./direct.cjs').download(inbox,data.url,approve,undefined,(n,total)=>{
+              direct='Sur le serveur · '+(n/1048576).toFixed(1)+' Mio'+(total?' · '+Math.floor(100*n/total)+' %':'');
+            });
+            direct=name+' · Téléchargé sur Ark Server';
+            scanning=true;
+            await refresh();
+          }catch(e){direct=e.code==='EEXIST'?'Ce fichier existe déjà':e.code?'Échec du téléchargement · '+e.code:e.message}
+          finally{scanning=false;onUpload()}
+        })().catch(()=>{if(!res.headersSent)reply(400,{error:'Requête refusée'})}).finally(()=>{busy=false});
+      }
       if(req.url==='/api/upload'){
         if(!inbox)return reply(403,{error:'Active la réception sur une bibliothèque dans Ark Server.'});
         if(busy)return reply(409,{error:'Serveur occupé. Réessaie après le transfert ou le scan.'});

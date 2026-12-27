@@ -80,3 +80,34 @@ function register(dir,ipc){
   });
 }
 module.exports={register,match,lookup};
+
+let storeCache;
+async function discover(group){
+  if(!['top_sellers','new_releases','specials','coming_soon'].includes(group))throw Error('Sélection Steam inconnue');
+  if(!storeCache||storeCache.until<Date.now()){
+    const data=JSON.parse(await read('https://store.steampowered.com/api/featuredcategories?cc=FR&l=french',4000000));
+    storeCache={until:Date.now()+900000,data,images:new Map()};
+  }
+  const {data,images}=storeCache;
+  const unique=new Map();
+  for(const g of data[group]?.items||[]){
+    if(g.type!==0||!Number.isSafeInteger(g.id)||typeof g.name!=='string')continue;
+    if(!unique.has(clean(g.name)))unique.set(clean(g.name),g);
+  }
+  const items=[...unique.values()].slice(0,12);
+  let next=0;
+  async function load(){
+    while(next<items.length){
+      const game=items[next++];
+      if(images.has(game.id))continue;
+      try{
+        const url=new URL(game.header_image);
+        if(url.protocol!=='https:'||url.port||!url.hostname.endsWith('.steamstatic.com'))continue;
+        images.set(game.id,'data:image/jpeg;base64,'+(await read(url,1200000)).toString('base64'));
+      }catch{}
+    }
+  }
+  await Promise.all([load(),load(),load()]);
+  return items.map(g=>({id:g.id,name:g.name,image:images.get(g.id)}));
+}
+module.exports.discover=discover;

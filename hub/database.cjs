@@ -25,7 +25,7 @@ async function resolve(keys){
     const url=new URL('https://query.wikidata.org/sparql');
     url.searchParams.set('format','json');
     url.searchParams.set('query','SELECT DISTINCT ?key ?game ?igdb ?num WHERE { '+groups.join(' UNION ')+' OPTIONAL { ?game p:P5794 ?link . ?link ps:P5794 ?igdb . OPTIONAL { ?link pq:P9043 ?num } } }');
-    const res=await fetch(url,{headers:{'User-Agent':'Ark/0.7.5 (https://github.com/Basile-E/Ark)'},signal:AbortSignal.timeout(20000),redirect:'error'});
+    const res=await fetch(url,{headers:{'User-Agent':'Ark/0.8.0 (https://github.com/Basile-E/Ark)'},signal:AbortSignal.timeout(20000),redirect:'error'});
     if(!res.ok)throw Error('Wikidata HTTP '+res.status);
     const matches=new Map();
     for(const row of (await res.json()).results.bindings){

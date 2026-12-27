@@ -27,6 +27,11 @@ app.whenReady().then(async()=>{
     if(typeof id!=='string'||!/^[a-z0-9][a-z0-9-]{0,179}$/.test(id))throw Error('Lien IGDB invalide');
     return require('electron').shell.openExternal('https://www.igdb.com/games/'+id);
   });
+  ipcMain.handle('hub:discover',(_,group)=>require('./meta.cjs').discover(group));
+  ipcMain.handle('hub:store',(_,id)=>{
+    if(!Number.isSafeInteger(id)||id<1)throw Error('Identifiant incorrect');
+    return require('electron').shell.openExternal('https://store.steampowered.com/app/'+id+'/');
+  });
   let session,active;
   const destinations=new Map();
   ipcMain.handle('hub:destination',async()=>{
@@ -77,6 +82,21 @@ app.whenReady().then(async()=>{
       return result.name+' reçu et vérifié · '+result.count+' fichier(s). Recharge le catalogue après le scan.';
     }catch(e){if(controller.signal.aborted)return 'Envoi annulé';throw e}
     finally{upload=null}
+  });
+  ipcMain.handle('hub:command',async(_,type,payload)=>{
+    const current=session;
+    if(!current)throw Error('Connecte Ark Server avant de continuer.');
+    if(type==='sync'){
+      const data=await remote.catalogue(current.address,current.key);
+      if(current!==session)throw Error('Connexion modifiée');
+      current.games=data.games;
+      return data;
+    }
+    if(!['direct','organize','progress'].includes(type))throw Error('Commande inconnue');
+    const {status,data}=await remote.request(new URL(current.address),current.key,{
+      route:type==='organize'?'/api/organize':'/api/direct',body:type==='progress'?undefined:JSON.stringify(payload)});
+    if(status!==200&&status!==202)throw Error(data.error||'Mets à jour Ark Server.');
+    return data;
   });
   ipcMain.handle('hub:probe',(_,address)=>remote.probe(address));
   ipcMain.handle('hub:remote',async(_,address,key,remember)=>{

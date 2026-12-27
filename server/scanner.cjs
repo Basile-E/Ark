@@ -206,7 +206,7 @@ async function scan(root,options={}){
           reason:bins.length?'Installateur et '+bins.length+' fichier(s) BIN':'Installateur seul à confirmer'});
         bins.forEach(v=>used.add(v));continue;
       }
-      if(!['zip','rar','7z','iso','msi','dmg','appimage'].includes(ext))continue;
+      if(!['zip','rar','7z','iso','dmg','msi','appimage','nes','snes','sfc','gb','gbc','gba','n64','z64','nds','3ds','chd','rvz','wbfs','cso','xci','nsp','rom'].includes(ext))continue;
       const split=filename.match(/^(.*?)\.part\d+\.rar$/i);
       const pieces=split?files.filter(v=>base(v).match(/^(.*?)\.part\d+\.rar$/i)?.[1]===split[1]).sort((a,b)=>a.localeCompare(b,'en',{numeric:true})):[f];
       pieces.forEach(v=>used.add(v));

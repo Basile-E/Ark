@@ -2,7 +2,7 @@
 
 Ce fichier est la source de vérité pour le développement d'Ark. L'agent de build doit le consulter avant chaque fonctionnalité et le mettre à jour après une implémentation validée.
 
-**Version courante — v0.7.5 · 27 décembre 2026**
+**Version courante — v0.8.0 · 27 décembre 2026**
 
 ## Coordination
 
@@ -14,12 +14,12 @@ La [roadmap de la branche main](https://github.com/Basile-E/Ark/blob/main/roadma
 
 | Chantier du plan GameHub | Déjà livré dans Ark | Prochaine cible |
 |---|---|---|
-| v0.4 · Bibliothèque | Fiches, file de transferts, états, identité Ark et liens IGDB | v0.8 · Métadonnées partagées et corrections |
+| v0.4 · Bibliothèque | Fiches, file de transferts, états, identité Ark et liens IGDB | v0.8 · Interface Ark inspirée d’Ascendara |
 | v0.5 · Import | Fichiers et dossiers envoyés depuis le client | v0.9 · Formats consoles et reprise des envois |
 | v0.6 · Téléchargements | File locale et transferts privés | v0.10 · File unifiée et pilotage du serveur |
 | Serveur et NAS | Serveur portable et mises à jour stables | v0.11 · Déploiement, accès et récupération |
 | v0.7 · Émulateurs | Choix d’un EXE Windows seulement | v0.12 · Détection, dépendances et profils |
-| v0.8 · Émulation et recompilation | À développer | v0.13 · Sections et outils |
+| v0.8 · Émulation et recompilation | Sections de classement v0.8 | v0.13 · Outils et profils |
 | v0.9 · RecompStore | À développer | v0.14 · Catalogue et distribution |
 
 ## Règles de suivi
@@ -84,22 +84,29 @@ L’historique v0.1 à v0.4 reprend le guide GameHub et les archives de la premi
 
 **Validation v0.7.5** — 39 tests Node et parcours Electron sur Mac Apple Silicon. Paquet Windows contrôlé par extraction, sans exécution native. Windows, Linux, Mac Intel et Steam Deck restent à tester sur appareil. Aucun débit Steam réel garanti.
 
+### v0.8.0 — Interface Ark et services du NAS
+
+- [x] Accueil, sélection de jeux, logo Ark, navigation flottante rétractable, réglages, transitions et 18 palettes reprises d’Ascendara.
+  - Contrôle des écrans Electron et changement de thème. Adaptation des vues principales, sans migration intégrale de l’application React.
+- [x] Recherche, tri, genres, favoris, fiches, vues NAS et locales, transferts et exploration de quatre sélections Steam sur demande.
+  - Test réel du catalogue Steam et des images. Parcours Electron de connexion, file de téléchargement et envoi. Le moteur de transfert est celui d’Ark.
+- [x] Sections Émulation et Recompilation, détection de formats ROM par extension et affectation manuelle depuis une fiche.
+  - Test GBA et reclassement dans Electron. Aucun émulateur intégré ni compilation automatique.
+- [x] Favoris et sections communs pour les jeux du serveur, synchronisation à la reconnexion, au retour dans l’application ou sur demande.
+  - Vérification du catalogue après changement et redémarrage du serveur. Pas de synchronisation des sauvegardes.
+- [x] Téléchargement direct sur Ark Server depuis le client avec validation sur le PC serveur.
+  - Test HTTPS sur un fichier public, refus, destination existante et transfert incomplet. Liens directs HTTPS publics sans paramètres ni redirections uniquement.
+
+**Validation v0.8.0** — 41 tests Node, parcours Electron et contrôle visuel sur Mac Apple Silicon. Vérification des paquets et de la mise à jour. Windows non lancé nativement. Linux, Mac Intel et Steam Deck non testés.
+
 ## Prochaines versions
 
-### v0.8 — Métadonnées et bibliothèque (reprise du plan v0.4)
+### Suite de l’interface Ascendara
 
-**Objectif de validation** — associer un jeu sur le serveur, vérifier sa fiche sur deux clients puis retrouver la correction après redémarrage, sans nouvelle recherche par titre.
-
-- [ ] Conserver l’identité d’un jeu sans manifeste après déplacement.
-- [ ] Relier les éditions Steam, GOG et Epic au même jeu quand les sources le confirment.
-- [ ] Compléter les identifiants PC par ceux des consoles et projets de recompilation.
-- [ ] Compléter les correspondances serveur par le stockage des métadonnées et jaquettes.
-- [ ] Ajouter une source complémentaire pour les jeux absents de Wikidata.
-- [ ] Compléter le cache et la limitation existants par des tentatives automatiques et une reprise persistante.
-- [ ] Afficher la confiance de l'identification.
-- [ ] Partager la validation manuelle des correspondances entre appareils.
-- [ ] Ajouter les filtres par plateforme et source au filtre par état.
-- [ ] Ajouter une interface de choix de destination persistante.
+- [ ] Poursuivre la reprise des écrans d’Ascendara, des animations avancées et du réglage de l’ordre des onglets.
+- [ ] Compléter la personnalisation des thèmes et les préférences par appareil.
+- [ ] Étendre la découverte à d’autres sources et ajouter les captures d’écran aux fiches.
+- [ ] Étendre la synchronisation au-delà des favoris et sections, notamment aux sauvegardes avec gestion des conflits.
 
 ### v0.9 — Import et formats multiplateformes (plan v0.5)
 
@@ -125,7 +132,7 @@ Le module de transfert privé d’Ascendara est déjà réutilisé. Le gestionna
 - [ ] Ajouter téléchargements simultanés et priorités.
 - [ ] Ajouter limitation de bande passante.
 - [ ] Ajouter historique et reprise après redémarrage.
-- [ ] Télécharger directement sur le client ou demander au serveur de télécharger.
+- [ ] Étendre les liens HTTPS externes au client et proposer le choix de la destination client ou serveur.
 - [ ] Gérer les sources externes et les sources privées compatibles.
 - [ ] Étendre les erreurs détaillées et les actions de reprise aux téléchargements externes et aux envois.
 - [ ] Ajouter la gestion à distance des téléchargements du serveur.
@@ -162,8 +169,7 @@ Le module de transfert privé d’Ascendara est déjà réutilisé. Le gestionna
 
 ### v0.13 — Sections Emulation et Recompilation
 
-- [ ] Créer une section Emulation dédiée.
-- [ ] Créer une section Recompilation dédiée.
+Les sections existent depuis la v0.8. Les outils de lancement et de compilation restent à intégrer.
 - [ ] Créer un gestionnaire des logiciels de jeu et émulateurs.
 - [ ] Afficher les émulateurs disponibles, installés, configurés et en erreur.
 - [ ] Gérer les manettes, contrôleurs et profils par plateforme.
@@ -210,6 +216,23 @@ Le module de transfert privé d’Ascendara est déjà réutilisé. Le gestionna
 - [ ] Ajouter des logs consultables et un mode diagnostic exportable.
 
 ## Idées à planifier
+
+### Métadonnées et bibliothèque — hors du périmètre v0.8
+
+**Objectif de validation** — associer un jeu sur le serveur, vérifier sa fiche sur deux clients puis retrouver la correction après redémarrage, sans nouvelle recherche par titre.
+
+- [ ] Conserver l’identité d’un jeu sans manifeste après déplacement.
+- [ ] Relier les éditions Steam, GOG et Epic au même jeu quand les sources le confirment.
+- [ ] Compléter les identifiants PC par ceux des consoles et projets de recompilation.
+- [ ] Compléter les correspondances serveur par le stockage des métadonnées et jaquettes.
+- [ ] Ajouter une source complémentaire pour les jeux absents de Wikidata.
+- [ ] Compléter le cache et la limitation existants par des tentatives automatiques et une reprise persistante.
+- [ ] Afficher la confiance de l'identification.
+- [ ] Partager la validation manuelle des correspondances entre appareils.
+- [ ] Ajouter les filtres par plateforme et source au filtre par état.
+- [ ] Ajouter une interface de choix de destination persistante.
+
+### Autres idées
 
 - [ ] Synchronisation avancée des sauvegardes avec résolution de conflits.
 - [ ] Installation à distance depuis un autre appareil.

@@ -1,6 +1,7 @@
 # Ark Server et Ark
 
-[Roadmap et suivi des versions](roadmap.md)
+[Roadmap et suivi des versions](roadmap.md) · [Télécharger Ark](https://github.com/Basile-E/Ark/releases/latest)
+
 Serveur et launcher personnels pour distribuer des jeux depuis une bibliothèque locale ou un NAS. Sous Windows, lancer **Ark Server.exe** pour héberger les jeux et **Ark.exe** pour jouer. Les dossiers de profil GameHub sont conservés.
 
 Sur Mac Apple Silicon, télécharge le ZIP macOS arm64 dans les versions GitHub, décompresse-le puis glisse **Ark.app** dans Applications. Electron est intégré. La signature est locale, sans notarisation Apple. Le ZIP « Source code » est destiné au développement.
@@ -14,6 +15,14 @@ Pour parcourir les fichiers non reconnus, active **Tout partager** sur un dossie
 Dans Ark Server, active **Recevoir ici** sur une bibliothèque dédiée. La réception autorise tous les détenteurs de la clé à déposer des fichiers. Dans Ark, utilise **Envoyer au serveur** pour transférer un dossier ou un fichier. Laisse les deux applications ouvertes pendant le transfert. Le serveur vérifie les fichiers avant de relancer le scan. Active **Tout partager** uniquement si les nouveaux dépôts doivent être téléchargeables automatiquement.
 
 Dans Ark sur Mac Apple Silicon ou Windows x64, clique sur **Mises à jour** pour vérifier la dernière version GitHub et la préparer dans un nouveau dossier. Ferme ensuite l’ancienne version et ouvre la nouvelle.
+
+## Interface depuis la version 0.8
+
+La navigation flottante donne accès à l’accueil, à la découverte Steam, aux jeux locaux et distants, aux téléchargements, aux sections Émulation et Recompilation et aux paramètres. Utilise Ctrl+K ou Cmd+K pour rechercher un jeu. Les favoris et les sections des jeux du serveur sont communs aux utilisateurs de sa clé. Les sauvegardes restent locales.
+
+Pour déposer directement un fichier sur le NAS, active **Recevoir ici**, puis saisis un lien HTTPS direct public dans **Téléchargements** et confirme sur le serveur. Seuls les liens sans paramètres ni redirection sont acceptés. Choisis une source de confiance. Les jeux de la bibliothèque de réception peuvent devenir accessibles à tous les détenteurs de la clé si **Tout partager** est actif.
+
+Les palettes et transitions de `hub/themes.css` proviennent de [Ascendara](https://github.com/Ascendara/ascendara/tree/857a7f8377499a9adc1ff10ccb839fd54ddd8dbb) (tagoWorks, [licence MIT](LICENSE)). Le dock et les vues ont été adaptés aux services d’Ark.
 
 ## Organisation
 
