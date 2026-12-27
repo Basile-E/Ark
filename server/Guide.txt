@@ -1,4 +1,4 @@
-Ark Server 0.7.0 — Windows x64 portable
+Ark Server 0.7.1 — Windows x64 portable
 
 Extraire tout le ZIP. Garder les fichiers ensemble.
 Lancer Ark Server.exe et ajouter un dossier parent de jeux.
@@ -117,3 +117,9 @@ Après modification du contenu, vérifier la liste des fichiers puis autoriser �
 Le scan des ZIP est intégré. Installer 7-Zip sous Program Files sur le serveur pour examiner
 les fichiers 7z et RAR non chiffrés. Une archive non lisible reste dans À vérifier.
 La lecture des archives liste les fichiers sans exécuter de programme.
+
+Version 0.7.1 — Dossiers de mise à jour
+Choisir un dossier parent, par exemple D:\Ark. Ark Server crée un sous-dossier au nom de
+la version téléchargée, sans préfixe. Par exemple 0.8.0 devient 0.8 et 0.8.1 reste 0.8.1.
+Si le chemin existe déjà, choisir un autre dossier parent. Les anciens fichiers restent intacts.
+Depuis la version 0.7.0, renommer une dernière fois le dossier Extrait-… en 0.7.1 avant le lancement.

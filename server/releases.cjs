@@ -57,6 +57,7 @@ async function verified(body,file,m,progress){
 }
 async function download(m,folder,progress){
   if(!m.available)throw Error('Aucune mise à jour nécessaire.');
+  await update.destination(folder,m.version);
   const temp=await fs.mkdtemp(path.join(folder,'.ark-'));
   try{
     const archive=path.join(temp,'release.zip');

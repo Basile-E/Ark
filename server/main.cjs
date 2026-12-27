@@ -18,9 +18,9 @@ else app.whenReady().then(async()=>{
       const m=await releases.check();
       if(!m.available)return 'Ark Server '+require('./update.cjs').version+' est à jour.';
       const answer=await dialog.showMessageBox(win,{buttons:['Annuler','Télécharger'],defaultId:0,cancelId:0,
-        message:'Ark '+m.version+' est disponible',detail:'Télécharger Ark Server et Ark ('+Math.ceil(m.size/1048576)+' Mio) et les préparer dans un nouveau dossier ? La version actuelle sera conservée.'});
+        message:'Ark '+m.version+' est disponible',detail:'Télécharger Ark Server et Ark ('+Math.ceil(m.size/1048576)+' Mio) et les préparer dans le dossier '+require('./update.cjs').folderName(m.version)+' ? La version actuelle sera conservée.'});
       if(answer.response!==1)return 'Téléchargement annulé.';
-      const target=await dialog.showOpenDialog(win,{title:'Choisir la destination',properties:['openDirectory','createDirectory']});
+      const target=await dialog.showOpenDialog(win,{title:'Choisir le dossier parent de la mise à jour',properties:['openDirectory','createDirectory']});
       if(target.canceled)return 'Téléchargement annulé.';
       const next=await releases.download(m,target.filePaths[0],n=>win.webContents.send('update-progress',n));
       await require('electron').shell.openPath(next.root);
@@ -34,7 +34,7 @@ else app.whenReady().then(async()=>{
       if(d.canceled)return api.state();
       const confirmation=await dialog.showMessageBox(win,{type:'question',buttons:['Annuler','Préparer la mise à jour'],defaultId:0,cancelId:0,message:'Utilise uniquement une archive Ark de confiance. La version portable est non signée.',detail:'La nouvelle version sera extraite dans un dossier séparé. Aucun programme ne sera lancé.'});
       if(confirmation.response!==1)return api.state();
-      const target=await dialog.showOpenDialog(win,{title:'Choisir le dossier de destination',properties:['openDirectory','createDirectory']});
+      const target=await dialog.showOpenDialog(win,{title:'Choisir le dossier parent de la mise à jour',properties:['openDirectory','createDirectory']});
       if(target.canceled)return api.state();
       const next=await require('./update.cjs').stage(d.filePaths[0],target.filePaths[0]);
       await dialog.showMessageBox(win,{message:'Version '+next.version+' prête',detail:'Ferme le serveur et ouvre Ark Server.exe dans '+next.root});
