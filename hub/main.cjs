@@ -25,6 +25,47 @@ app.whenReady().then(async()=>{
     return {token,path:choice.filePaths[0]};
   });
   const remote=require('./remote.cjs');
+  const releases=require('../server/releases.cjs');
+  let updating=false,upload;
+  const report=(type,value)=>{if(!win.isDestroyed())win.webContents.send('hub:activity',type,value)};
+  ipcMain.handle('hub:update',async()=>{
+    if(updating)throw Error('Mise à jour en cours');
+    if(!['darwin-arm64','win32-x64'].includes(process.platform+'-'+process.arch))throw Error('Cette plateforme ne dispose pas encore de paquet Ark.');
+    updating=true;
+    try{
+      const m=await releases.check(process.platform);
+      if(!m.available)return 'Ark '+require('../server/update.cjs').version+' est à jour.';
+      const answer=await dialog.showMessageBox(win,{buttons:['Annuler','Télécharger'],cancelId:0,defaultId:0,
+        message:'Ark '+m.version+' est disponible',detail:Math.ceil(m.size/1048576)+' Mio · La version actuelle sera conservée.'});
+      if(answer.response!==1)return 'Mise à jour annulée';
+      const target=await dialog.showOpenDialog(win,{title:'Choisis le dossier parent de la nouvelle version',properties:['openDirectory','createDirectory']});
+      if(target.canceled)return 'Mise à jour annulée';
+      const next=await releases.download(m,target.filePaths[0],n=>report('update',n));
+      await require('electron').shell.openPath(next.root);
+      return 'Ferme Ark puis ouvre '+(process.platform==='darwin'?'Ark.app':'Ark.exe')+' dans '+next.root;
+    }finally{updating=false}
+  });
+  ipcMain.handle('hub:cancelUpload',()=>upload?.abort());
+  ipcMain.handle('hub:upload',async(_,folder)=>{
+    if(!session)throw Error('Connecte Ark Server avant l’envoi.');
+    if(upload)throw Error('Envoi en cours');
+    const current=session;
+    const controller=upload=new AbortController();
+    try{
+      const {status,data}=await remote.request(new URL(current.address),current.key,{route:'/api/upload'});
+      if(status!==200)throw Error(data.error||'Installe Ark Server 0.7.3 et active « Recevoir ici ».');
+      const source=await dialog.showOpenDialog(win,{title:'Envoyer vers '+data.name,properties:[folder?'openDirectory':'openFile']});
+      if(source.canceled)return 'Envoi annulé';
+      const file=source.filePaths[0];
+      const answer=await dialog.showMessageBox(win,{buttons:['Annuler','Envoyer'],defaultId:0,cancelId:0,
+        message:'Envoyer '+path.basename(file)+' vers '+new URL(current.address).host+' / '+data.name+' ?',
+        detail:folder?'Tous les fichiers du dossier et de ses sous-dossiers seront envoyés, y compris les fichiers cachés.':'Le fichier sera copié sans extraction.'});
+      if(answer.response!==1||current!==session)return 'Envoi annulé';
+      const result=await require('./upload.cjs').send(current,file,p=>report('upload',p),controller.signal);
+      return result.name+' reçu et vérifié · '+result.count+' fichier(s). Recharge le catalogue après le scan.';
+    }catch(e){if(controller.signal.aborted)return 'Envoi annulé';throw e}
+    finally{upload=null}
+  });
   ipcMain.handle('hub:probe',(_,address)=>remote.probe(address));
   ipcMain.handle('hub:remote',async(_,address,key,remember)=>{
     address=remote.normalize(address).href;

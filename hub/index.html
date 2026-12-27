@@ -5,9 +5,12 @@
 <nav><button data-tab="all">Bibliothèque</button><button data-tab="local">Sur cet appareil</button><button data-tab="queue">Transferts <i id="count"></i></button></nav>
 <small>SOURCES</small>
 <button id="choose">＋ Dossier local</button><button id="import">＋ Jeu installé</button><button id="settings">Connexion serveur</button>
-<footer><span id="connection">○ Hors connexion</span><br><small style="letter-spacing:.5px">Ark · v0.7.2</small></footer></aside>
+<button id="send">↑ Envoyer au serveur</button><button id="update">Mises à jour</button><footer><span id="connection">○ Hors connexion</span><br><small style="letter-spacing:.5px">Ark · v0.7.3</small></footer></aside>
 <main><header><h1 id="heading">Bibliothèque</h1><input type="search" id="search" placeholder="Rechercher un jeu" aria-label="Rechercher un jeu"></header>
 <div id="status" role="status"></div>
+<div id="updateInfo" role="status"></div><div id="uploadInfo" role="status"></div><button hidden id="cancelUpload">Annuler l’envoi</button>
+<dialog id="sendDialog"><h2>Envoyer au serveur</h2><p>Choisis un jeu complet ou un fichier à copier sur Ark Server.</p>
+<button id="sendFolder" class="accent">Dossier</button> <button id="sendFile">Fichier</button> <button id="closeSend">Annuler</button></dialog>
 <section id="shelf"><div id="categories"><button id="detected">Détectés</button> <button id="review">À vérifier</button> <button id="everything">Tout</button></div><div id="explorer" hidden></div><div class="tools"><select id="filter" aria-label="État"><option>Tous les états</option><option>Disponible</option><option>Téléchargé</option><option>Installé</option><option>Catalogue</option><option>Détecté</option></select>
 <span id="total"></span><label><input id="auto" type="checkbox"> Fiches Steam automatiques</label></div>
 <div id="intro"><small>PREMIÈRE CONNEXION</small><h2>Retrouve tes jeux</h2><p>Connecte ton Ark Server pour télécharger tes jeux ou analyse un dossier de cet appareil.</p><button id="start" class="accent">Connecter le serveur</button> <button id="browse">Choisir un dossier</button></div>

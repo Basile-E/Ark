@@ -4,7 +4,9 @@ const fs=require('node:fs/promises');
 const root=require('node:fs').mkdtempSync(path.join(app.getPath('temp'),'gh04-'));
 const set=app.setPath.bind(app);
 app.setPath=(k,v)=>set(k,k==='userData'?root:v);
-dialog.showOpenDialog=async()=>({canceled:false,filePaths:[root]});
+const incoming=path.join(root,'Envoi.pkg');
+dialog.showOpenDialog=async(_,options)=>({canceled:false,filePaths:[options.title?.startsWith('Envoyer vers')?incoming:root]});
+dialog.showMessageBox=async()=>({response:1});
 const deadline=setTimeout(()=>app.exit(2),25000);
 app.once('browser-window-created',(_,win)=>{
   win.webContents.once('did-finish-load',async()=>{
@@ -17,6 +19,8 @@ app.once('browser-window-created',(_,win)=>{
       await fs.writeFile(path.join(dir,'Autre.pkg'),'données');
       const s=await api.change('add',dir);
       await api.change('automatic',s.folders[0]);
+      await api.change('inbox',s.folders[0]);
+      await fs.writeFile(incoming,'envoi');
       const result=await win.webContents.executeJavaScript(`(async()=>{
         const wait=async fn=>{for(let i=0;i<100;i++){if(fn())return;await new Promise(r=>setTimeout(r,40))}throw Error(document.body.innerText)};
         document.querySelector('#start').click();
@@ -40,10 +44,14 @@ app.once('browser-window-created',(_,win)=>{
         Array.from(document.querySelectorAll('#explorer p')).find(el=>el.textContent.includes('Autre.pkg')).querySelector('button').click();
         document.querySelector('[data-tab=queue]').click();
         await wait(()=>document.querySelectorAll('article span').length===3&&Array.from(document.querySelectorAll('article span')).every(el=>el.textContent==='Terminé'));
+        document.querySelector('#send').click();
+        document.querySelector('#sendFile').click();
+        await wait(()=>document.querySelector('#uploadInfo').textContent.includes('reçu et vérifié'));
         document.querySelector('[data-tab=local]').click();
         return Array.from(document.querySelectorAll('.caption small'),el=>el.textContent);
       })()`);
-      console.log(result);
+      if(await fs.readFile(path.join(dir,'Envoi.pkg'),'utf8')!=='envoi')throw Error('Envoi incomplet');
+      console.log(result,'Envoi OK');
       if(result.length!==2||!result.some(s=>s.includes('Installé'))||!result.some(s=>s.includes('Téléchargé')))throw Error('État incohérent');
       await api.close();clearTimeout(deadline);app.exit(0);
     }catch(e){console.error(e.message);app.exit(1)}

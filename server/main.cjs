@@ -5,7 +5,7 @@ app.setPath('userData',path.join(app.getPath('appData'),'GameHub-Server'));
 if(!app.requestSingleInstanceLock())app.quit();
 else app.whenReady().then(async()=>{
   const smoke=process.argv.includes('--smoke');
-  const api=await require('./api.cjs').create(smoke?require('node:fs').mkdtempSync(path.join(app.getPath('temp'),'gh-test-')):app.getPath('userData'),smoke?0:47821);
+  const api=await require('./api.cjs').create(smoke?require('node:fs').mkdtempSync(path.join(app.getPath('temp'),'gh-test-')):app.getPath('userData'),smoke?0:47821,()=>{if(!win.isDestroyed())win.webContents.send('uploaded')});
   const win=new BrowserWindow({width:1060,height:760,minWidth:760,minHeight:520,autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true}});
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   win.webContents.on('will-navigate',e=>e.preventDefault());
@@ -29,6 +29,7 @@ else app.whenReady().then(async()=>{
   });
   ipcMain.handle('release-page',()=>require('electron').shell.openExternal(releases.page));
   ipcMain.handle('control',async(_,action,value)=>{
+    if(action==='state')return api.state();
     if(action==='browse')return api.browse(value);
     if(action==='update'){
       const d=await dialog.showOpenDialog(win,{title:'Choisir une archive Ark Windows plus récente',properties:['openFile'],filters:[{name:'Ark ZIP',extensions:['zip']}]});

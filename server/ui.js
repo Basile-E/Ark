@@ -100,7 +100,13 @@ async function run(action,value){
       };
       const label=node('span',f);
       label.append(node('code',enabled?'Partage automatique':'Partage manuel'));
-      row.append(label,toggle,remove);el('folders').append(row);
+      const receiving=s.inbox===f;
+      const receive=node('button',receiving?'Désactiver la réception':'Recevoir ici');
+      receive.classList.toggle('selected',receiving);
+      receive.onclick=()=>{
+        if(receiving||confirm('Autoriser toute personne ayant la clé à déposer des fichiers et dossiers dans cette bibliothèque ? Une seule bibliothèque peut recevoir des jeux. Utilise uniquement un réseau privé de confiance. Si Tout partager est actif, les dépôts seront aussi téléchargeables.\n'+f))run('inbox',f);
+      };
+      row.append(label,toggle,receive,remove);el('folders').append(row);
     }
     games=s.games;show();window.server.ready();
   }catch(e){el('errors').textContent=e.message;el('status').textContent='Erreur'}
@@ -109,6 +115,7 @@ async function run(action,value){
 for(const a of ['pin','add','scan','lan','copy','rotate'])el(a).onclick=()=>run(a);
 el('query').oninput=show;
 run('scan');
+window.server.uploaded(()=>run('state'));
 el('update').onclick=()=>el('updates').showModal();
 el('dismiss').onclick=()=>el('updates').close();
 el('page').onclick=()=>window.server.page();

@@ -1,4 +1,4 @@
-Ark Server 0.7.2 — Windows x64 portable
+Ark Server 0.7.3 — Windows x64 portable
 
 Extraire tout le ZIP. Garder les fichiers ensemble.
 Lancer Ark Server.exe et ajouter un dossier parent de jeux.
@@ -127,3 +127,11 @@ Version 0.7.2 — Tout partager
 Active cette option uniquement sur un dossier de jeux dédié. Toute personne ayant
 la clé aura accès à tous les fichiers indexés, y compris les futurs ajouts.
 Dans Ark, recharge le catalogue puis ouvre Tout pour parcourir les dossiers.
+
+Version 0.7.3 — Envoi depuis Ark
+Dans Ark Server, clique sur Recevoir ici sur une bibliothèque de confiance.
+Cette option autorise tous les détenteurs de la clé à y ajouter des jeux.
+Dans Ark, connecte-toi puis utilise Envoyer au serveur pour choisir un dossier ou
+un fichier. Laisse les deux applications ouvertes. Un seul envoi à la fois.
+L’analyse se fait après réception. Recharge le catalogue pour voir les ajouts partagés.
+Dans Ark, Mises à jour prépare la nouvelle version dans un dossier séparé.

@@ -1,6 +1,6 @@
 const path=require('node:path');
 const fs=require('node:fs/promises');
-const version='0.7.2';
+const version='0.7.3';
 function newer(candidate,current=version){
   if(!/^\d+\.\d+\.\d+$/.test(candidate))return false;
   const a=candidate.split('.').map(Number),b=current.split('.').map(Number);
@@ -32,4 +32,20 @@ async function stage(zip,folder,current=version,expected){
     return {root:final,version:pkg.version};
   }finally{await fs.rm(temp,{recursive:true,force:true,maxRetries:3})}
 }
-module.exports={stage,version,newer,folderName,destination};
+async function stageMac(zip,folder,expected,current=version){
+  if(!newer(expected,current))throw Error('Version Mac incompatible');
+  const exec=require('node:util').promisify(require('node:child_process').execFile);
+  const temp=await fs.mkdtemp(path.join(folder,'.ark-stage-'));
+  try{
+    await exec('/usr/bin/ditto',['-x','-k','--noextattr','--norsrc',zip,temp]);
+    const app=path.join(temp,'Ark.app');
+    if(!(await fs.lstat(app)).isDirectory())throw Error('Ark.app absent');
+    await exec('/usr/bin/codesign',['--verify','--deep',app]);
+    const pkg=JSON.parse(await fs.readFile(path.join(app,'Contents/Resources/app/package.json'),'utf8'));
+    if(pkg.name!=='ark'||pkg.version!==expected||pkg.main!=='hub/main.cjs')throw Error('Version Mac incorrecte');
+    const root=await destination(folder,expected);
+    await fs.rename(temp,root);
+    return {root,version:expected};
+  }finally{await fs.rm(temp,{recursive:true,force:true})}
+}
+module.exports={stageMac,stage,version,newer,folderName,destination};

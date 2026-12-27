@@ -168,7 +168,7 @@ api.progress(p=>{
   bar.value=p.total?p.done/p.total:0;
   $('progress').textContent=p.label+' · '+Math.floor(100*bar.value)+' % · '+(p.done/1048576).toFixed(1)+' / '+(p.total/1048576).toFixed(1)+' Mio · '+(p.speed/1048576).toFixed(1)+' Mio/s';
 });
-function locked(){return queue.jobs.some(j=>j.state!=='Terminé')}
+function locked(){return $('send').disabled||queue.jobs.some(j=>j.state!=='Terminé')}
 async function connect(test){
   $('probe').disabled=$('connect').disabled=$('forget').disabled=true;
   $('feedback').textContent='Connexion…';
@@ -205,3 +205,27 @@ $('change').onclick=pick;
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>select(b.dataset.tab));
 $('search').oninput=$('filter').onchange=render;
 select('all');refresh(true);
+
+api.activity((type,value)=>{
+  if(type==='update')$('updateInfo').textContent=value==='extract'?'Archive vérifiée · Extraction…':'Mise à jour · '+value+' %';
+  if(type==='upload')$('uploadInfo').textContent=value.done===value.total?'Vérification sur le serveur…':'Envoi · '+Math.floor(100*value.done/value.total)+' %';
+});
+$('update').onclick=async()=>{
+  $('update').disabled=true;
+  $('updateInfo').textContent='Recherche sur GitHub…';
+  try{$('updateInfo').textContent=await api.update()}
+  catch(e){$('updateInfo').textContent=msg(e)}
+  finally{$('update').disabled=false}
+};
+$('send').onclick=()=>$(host?'sendDialog':'network').showModal();
+$('closeSend').onclick=()=>$('sendDialog').close();
+$('cancelUpload').onclick=()=>api.cancelUpload();
+for(const id of ['sendFolder','sendFile'])$(id).onclick=async()=>{
+  $('sendDialog').close();
+  $('send').disabled=true;
+  $('cancelUpload').hidden=false;
+  $('uploadInfo').textContent='Préparation de l’envoi…';
+  try{$('uploadInfo').textContent=await api.upload(id==='sendFolder')}
+  catch(e){$('uploadInfo').textContent=msg(e)}
+  finally{$('send').disabled=false;$('cancelUpload').hidden=true}
+};

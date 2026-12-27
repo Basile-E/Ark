@@ -8,6 +8,12 @@ Pour parcourir les fichiers non reconnus, active **Tout partager** sur un dossie
 
 [Versions Mac et Windows](https://github.com/Basile-E/Ark/releases) · [Guide du serveur et du launcher](server/Guide.txt) · [Mises à jour](updates/README.md)
 
+## Envoi de jeux et mises à jour
+
+Dans Ark Server, active **Recevoir ici** sur une bibliothèque dédiée. La réception autorise tous les détenteurs de la clé à déposer des fichiers. Dans Ark, utilise **Envoyer au serveur** pour transférer un dossier ou un fichier. Laisse les deux applications ouvertes pendant le transfert. Le serveur vérifie les fichiers avant de relancer le scan. Active **Tout partager** uniquement si les nouveaux dépôts doivent être téléchargeables automatiquement.
+
+Dans Ark sur Mac Apple Silicon ou Windows x64, clique sur **Mises à jour** pour vérifier la dernière version GitHub et la préparer dans un nouveau dossier. Ferme ensuite l’ancienne version et ouvre la nouvelle.
+
 ## Organisation
 
 - `server/` contient le serveur Electron, le scanner, l’API et la préparation des mises à jour.

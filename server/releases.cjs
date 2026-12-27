@@ -33,8 +33,19 @@ function validate(release,m){
       (zip.digest&&zip.digest!=='sha256:'+m.sha256))throw Error('Le ZIP publié ne correspond pas au manifeste.');
   return {...m,assetId:zip.id,available:update.newer(m.version)};
 }
-async function check(){
+function macManifest(release){
+  const version=release.tag_name?.slice(1);
+  const asset='Ark-'+version+'-macOS-arm64.zip';
+  const zip=release.assets.find(a=>a.name===asset);
+  if(release.draft||release.prerelease||!/^v\d+\.\d+\.\d+$/.test(release.tag_name)||
+     zip?.state!=='uploaded'||!Number.isSafeInteger(zip.id)||!Number.isSafeInteger(zip.size)||
+     zip.size<1||zip.size>2**31||!/^sha256:[a-f0-9]{64}$/.test(zip.digest))
+    throw Error('Aucune archive Mac Apple Silicon vérifiable pour cette version.');
+  return {version,asset,assetId:zip.id,platform:'darwin',size:zip.size,sha256:zip.digest.slice(7),available:update.newer(version)};
+}
+async function check(platform='win32'){
   const release=await (await github('latest')).json();
+  if(platform==='darwin')return macManifest(release);
   const file=release.assets.find(a=>a.name==='windows-x64.json');
   if(!Number.isSafeInteger(file?.id)||file.size>65536)throw Error('Manifeste de mise à jour absent.');
   const m=await (await github('assets/'+file.id,true)).json();
@@ -64,7 +75,8 @@ async function download(m,folder,progress){
     const res=await github('assets/'+m.assetId,true);
     await verified(res.body,archive,m,progress);
     progress('extract');
+    if(m.platform==='darwin')return await update.stageMac(archive,folder,m.version);
     return await update.stage(archive,folder,update.version,m.version);
   }finally{await fs.rm(temp,{recursive:true,force:true})}
 }
-module.exports={page,check,download,validate,verified};
+module.exports={macManifest,page,check,download,validate,verified};

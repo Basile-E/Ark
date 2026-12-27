@@ -6,7 +6,7 @@ const path = require('node:path');
 const os = require('node:os');
 const {scan} = require('./scanner.cjs');
 
-async function create(dir,port=47821) {
+async function create(dir,port=47821,onUpload=()=>{}) {
   await fs.mkdir(dir,{recursive:true});
   const file=path.join(dir,'server.json');
   let cfg;
@@ -43,7 +43,7 @@ async function create(dir,port=47821) {
     const addresses=['127.0.0.1'];
     if(cfg.lan)for(const nic of Object.values(os.networkInterfaces()).flat())
       if(nic.family==='IPv4'&&!nic.internal)addresses.push(nic.address);
-    return {automatic:cfg.automatic,folders:cfg.folders,lan:cfg.lan,key:cfg.key,errors,games:publicGames().map(g=>{
+    return {inbox:cfg.inbox,automatic:cfg.automatic,folders:cfg.folders,lan:cfg.lan,key:cfg.key,errors,games:publicGames().map(g=>{
       const e=index.get(g.id);
       const full=f=>path.join(e.dir,f);
       return {...g,automatic:automatic(e),pinned:e.pinned,hidden:!!cfg.preferences[e.identity]?.hidden,reason:e.confirmed?'Identification manuelle':e.reason,
@@ -90,6 +90,22 @@ async function create(dir,port=47821) {
         res.end(JSON.stringify(data));
       };
       if(req.headers.authorization!=='Bearer '+cfg.key)return reply(401,{error:'Clé requise'});
+      const inbox=cfg.folders.includes(cfg.inbox)&&cfg.inbox!==privateDir?cfg.inbox:null;
+      if(req.url==='/api/upload'){
+        if(!inbox)return reply(403,{error:'Active la réception sur une bibliothèque dans Ark Server.'});
+        if(busy)return reply(409,{error:'Serveur occupé. Réessaie après le transfert ou le scan.'});
+        if(req.method==='GET')return reply(200,{name:path.basename(inbox)});
+        if(req.method!=='POST')return reply(405,{});
+        busy=true;
+        req.setTimeout(120000,()=>req.destroy());
+        return require('./upload.cjs').receive(req,inbox).then(async result=>{
+          reply(201,result);
+          scanning=true;
+          try{await refresh()}finally{scanning=false;onUpload()}
+        }).catch(e=>{
+          if(!res.headersSent)reply(400,{error:e.code?'Erreur de stockage '+e.code:e.message});
+        }).finally(()=>{busy=false});
+      }
       if(req.method==='GET'){
         const list=/^\/api\/files(?:\/([a-f0-9]{64}))?$/.exec(req.url);
         if(list){
@@ -109,6 +125,8 @@ async function create(dir,port=47821) {
         return !cfg.preferences[entry.identity]?.hidden&&(!entry.uncertain||entry.confirmed||g.shared);
       })});
     });
+    server.requestTimeout=0;
+    server.setTimeout(120000);
     await new Promise((ok,fail)=>server.once('error',fail).listen(port,cfg.lan?'0.0.0.0':'127.0.0.1',ok));
   }
   const close=()=>new Promise(resolve=>server.close(resolve));
@@ -202,7 +220,12 @@ async function create(dir,port=47821) {
         }
         cfg.folders.push(real);
       }
+      if(action==='inbox'){
+        if(!cfg.folders.includes(value)||value===privateDir)throw Error('Bibliothèque invalide');
+        cfg.inbox=cfg.inbox===value?null:value;
+      }
       if(action==='remove'){
+        if(cfg.inbox===value)cfg.inbox=null;
         cfg.folders=cfg.folders.filter(f=>f!==value);
         cfg.automatic=cfg.automatic.filter(f=>f!==value);
       }

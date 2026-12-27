@@ -113,6 +113,7 @@ async function scan(root,options={}){
     }
     for(const e of entries){
       const rel=path.join(dir,e.name);
+      if(e.name.startsWith('.ark-upload-'))continue;
       if(options.privateDir&&path.resolve(root,rel)===options.privateDir)continue;
       if(e.isFile())all.push(rel);
       if(e.isDirectory()&&!/^(?:\$RECYCLE\.BIN|System Volume Information|\.git|\.Trash.*|@eaDir|#recycle|\.snapshot)$/i.test(e.name)){

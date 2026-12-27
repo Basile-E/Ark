@@ -24,7 +24,9 @@ with tempfile.TemporaryDirectory() as tmp:
     def include(src,target):
         target.parent.mkdir(parents=True,exist_ok=True)
         shutil.copyfile(src,target)
-    for name in 'meta.cjs style.css queue.js files.js personal.cjs tree.cjs seven.cjs download.cjs unzip.cjs catalog.cjs main.cjs preload.cjs index.html ui.js remote.cjs'.split():
+    for name in ['releases.cjs','update.cjs']:
+        include(root/'server'/name,dest/'server'/name)
+    for name in 'upload.cjs meta.cjs style.css queue.js files.js personal.cjs tree.cjs seven.cjs download.cjs unzip.cjs catalog.cjs main.cjs preload.cjs index.html ui.js remote.cjs'.split():
         include(root/'hub'/name,dest/'hub'/name)
     core='electron/modules/downloads/privateSourceCore.js'
     include(root/core,dest/core)
