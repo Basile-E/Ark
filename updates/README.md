@@ -2,13 +2,15 @@
 
 La branche main contient le [manifeste stable Windows x64](channels/stable/windows-x64.json). Chaque dossier releases/VERSION conserve une copie du manifeste, les notes et SHA256SUMS. Le ZIP du serveur et du client est un fichier joint à la release GitHub correspondante. Le champ asset désigne son nom exact, y compris pour les anciennes versions.
 
-## Installation en 0.5
+## Installation depuis GameHub 0.5
 
-Se connecter à GitHub avec un compte ayant accès à Basile-E/Ark. Télécharger le ZIP et comparer son empreinte avec SHA256SUMS, par exemple avec Get-FileHash sous PowerShell. Le bouton « Mettre à jour le serveur » prépare un ZIP local plus récent, puis le changement de version reste manuel. Pour passer de 0.4 à 0.5, extraire le ZIP dans un nouveau dossier et ouvrir le nouvel EXE.
+Extraire la version 0.6 dans un nouveau dossier, puis ouvrir Ark Server.exe et Ark.exe. Le programme de mise à jour 0.5 vérifiait les anciens noms de fichiers.
 
-## Préparation de la lecture réseau
+## Mises à jour à partir de la version 0.6
 
-Le dépôt est privé. Un futur client devra récupérer le manifeste et les fichiers via un accès GitHub autorisé. Aucun jeton de publication ne doit être livré avec le logiciel. Comparer les versions numériques, contrôler la plateforme, la taille et le SHA-256 avant la préparation. L’empreinte seule ne prouve pas l’origine du paquet. Prévoir une signature avant d’automatiser l’installation. Ne jamais modifier les fichiers d’une release déjà distribuée.
+Ouvrir Mises à jour dans Ark Server. Pour la vérification directe, utiliser un jeton GitHub limité à Basile-E/Ark avec la permission Contents en lecture seule. La requête cible la dernière release stable publiée et télécharge son manifeste windows-x64.json. Le jeton reste en mémoire pendant l’opération et ne suit pas les redirections vers les fichiers. Le téléchargement direct compare le tag, la plateforme, la taille et le SHA-256. L’application prépare les fichiers dans un nouveau dossier, sans exécution automatique.
+
+Pour passer par le navigateur, utiliser Voir les versions, vérifier l’empreinte du ZIP avec Get-FileHash et SHA256SUMS, puis Choisir un ZIP local. L’empreinte seule ne prouve pas l’origine du paquet. Le ZIP local ne fait pas l’objet de la comparaison automatique avec GitHub. Les versions restent non signées.
 
 ## Publier une version terminée
 

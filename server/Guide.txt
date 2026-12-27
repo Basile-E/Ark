@@ -1,11 +1,11 @@
-GameHub Server 0.5 — Windows x64 portable
+Ark Server 0.6 — Windows x64 portable
 
 Extraire tout le ZIP. Garder les fichiers ensemble.
-Lancer GameHub Server.exe et ajouter un dossier parent de jeux.
+Lancer Ark Server.exe et ajouter un dossier parent de jeux.
 Le scan se fait au démarrage ou avec Actualiser. Retirer un dossier ne supprime aucun fichier.
 Laisser la fenêtre ouverte. La réduire est possible. La fermer arrête le serveur.
 
-Sur le même PC, ouvrir GameHub Launcher.cmd et garder http://127.0.0.1:47821.
+Sur le même PC, ouvrir Ark.exe et garder http://127.0.0.1:47821.
 Copier la clé dans le serveur, la coller dans le launcher et cliquer sur Voir le catalogue.
 Pour un autre PC, extraire aussi le ZIP sur ce PC. Activer le réseau sur le serveur et utiliser
 son adresse IPv4 locale dans le launcher. Utiliser uniquement un réseau privé de confiance.
@@ -46,7 +46,7 @@ Contient du code Ascendara par tagoWorks. Voir LICENSE-Ascendara.txt et les lice
 Diagnostic de connexion intégré depuis la version 0.3.1
 Le nouveau launcher fonctionne avec le serveur 0.3. Sur le PC client, indiquer l’adresse IPv4
 actuellement affichée par le serveur et cliquer sur Tester la connexion. Le test ne transmet
-aucune clé. Une réponse « GameHub répond » confirme que le service est accessible.
+aucune clé. Une réponse « Ark répond » confirme que le service est accessible.
 Le client attend 6 secondes pour ouvrir la connexion puis 30 secondes pour lire le catalogue.
 La version 0.3.1 du serveur indique également si le catalogue est encore en cours d’analyse.
 
@@ -68,7 +68,7 @@ permet d’accéder aux fichiers. Après installation, choisir Associer un EXE.
 Retirer de la liste conserve tous les fichiers. Les dossiers locaux restent accessibles hors ligne.
 
 Les fiches automatiques sont facultatives. En les activant, les titres sont envoyés à Steam.
-GameHub accepte les correspondances uniques et conserve les données localement par titre.
+Ark accepte les correspondances uniques et conserve les données localement par titre.
 Pour corriger ou compléter une fiche, saisir son ID Steam numérique sur la fiche du jeu.
 Les jaquettes en cache restent visibles après désactivation. Retirer la fiche efface son cache.
 
@@ -87,8 +87,13 @@ La validation ne partage pas les fichiers. Vérifier la liste avant de cliquer s
 Si le contenu change, le jeu peut recevoir un nouvel identifiant et nécessiter une nouvelle validation.
 Les anciennes autorisations ne sont pas étendues automatiquement aux dossiers regroupés.
 
-Mettre à jour le serveur prépare une version ultérieure à partir d’un ZIP GameHub local
-non signé. Utiliser uniquement une archive obtenue auprès d’une source de confiance.
-L’extraction crée un nouveau dossier et ne remplace jamais la version en cours.
-Après vérification, fermer le serveur et ouvrir le nouvel EXE depuis le dossier indiqué.
-Ne pas extraire dans la bibliothèque de jeux. Une archive invalide peut laisser un dossier de préparation.
+Installation depuis GameHub 0.5
+
+Extraire la version 0.6 dans un nouveau dossier, puis ouvrir Ark Server.exe et Ark.exe. Le programme de mise à jour 0.5 vérifiait les anciens noms de fichiers.
+
+Mises à jour à partir de la version 0.6
+
+Ouvrir Mises à jour dans Ark Server. Pour la vérification directe, utiliser un jeton GitHub limité à Basile-E/Ark avec la permission Contents en lecture seule. La requête cible la dernière release stable publiée et télécharge son manifeste windows-x64.json. Le jeton reste en mémoire pendant l’opération et ne suit pas les redirections vers les fichiers. Le téléchargement direct compare le tag, la plateforme, la taille et le SHA-256. L’application prépare les fichiers dans un nouveau dossier, sans exécution automatique.
+
+Pour passer par le navigateur, utiliser Voir les versions, vérifier l’empreinte du ZIP avec Get-FileHash et SHA256SUMS, puis Choisir un ZIP local. L’empreinte seule ne prouve pas l’origine du paquet. Le ZIP local ne fait pas l’objet de la comparaison automatique avec GitHub. Les versions restent non signées.
+

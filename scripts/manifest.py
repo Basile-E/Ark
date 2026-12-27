@@ -1,4 +1,4 @@
-"""Generate the stable manifest from a packaged GameHub build."""
+"""Generate the stable manifest from a packaged Ark build."""
 import hashlib, json, pathlib, sys, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -12,9 +12,9 @@ def manifest(archive):
     version = json.loads((ROOT/'server/package.json').read_text())['version']
     with zipfile.ZipFile(archive) as z:
         pkg = json.loads(z.read('resources/app/package.json'))
-        if pkg['name'] != 'gamehub-personal' or pkg['version'] != version or z.testzip():
+        if pkg['name'] != 'ark' or pkg['version'] != version or z.testzip():
             raise ValueError('Version ou archive incorrecte')
-        for name in ['GameHub Server.exe','GameHub Launcher.cmd']:
+        for name in ['Ark Server.exe','Ark.exe']:
             z.getinfo(name)
         for name in z.namelist():
             if name.startswith(('resources/app/hub/', 'resources/app/server/', 'resources/app/electron/')):

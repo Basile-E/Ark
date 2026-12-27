@@ -19,8 +19,8 @@ for file in (folder/'windows-x64.json',UPDATES/'channels/stable/windows-x64.json
 if (folder/'SHA256SUMS').read_text().strip()!=data['sha256']+'  '+archive.name:
     sys.exit('Empreinte à régénérer')
 run('gh','auth','status','--hostname','github.com')
-run('git','tag','-a',tag,'-m','GameHub '+tag)
+run('git','tag','-a',tag,'-m','Ark '+tag)
 run('git','push','--atomic','origin','main','refs/tags/'+tag)
 print(run('gh','release','create',tag,str(archive),str(folder/'windows-x64.json'),
-          str(folder/'SHA256SUMS'),'--repo',REPO,'--verify-tag','--title','GameHub '+tag,
+          str(folder/'SHA256SUMS'),'--repo',REPO,'--verify-tag','--title','Ark '+tag,
           '--notes-file',str(folder/'notes.md')))

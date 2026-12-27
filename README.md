@@ -1,6 +1,6 @@
-# Ark • GameHub
+# Ark Server et Ark
 
-Serveur et launcher personnels pour distribuer des jeux depuis une bibliothèque locale ou un NAS. L’application Windows conserve son nom GameHub afin de retrouver les profils existants.
+Serveur et launcher personnels pour distribuer des jeux depuis une bibliothèque locale ou un NAS. Sous Windows, lancer **Ark Server.exe** pour héberger les jeux et **Ark.exe** pour jouer. Les dossiers de profil GameHub sont conservés.
 
 [Versions Windows](https://github.com/Basile-E/Ark/releases) · [Guide du serveur et du launcher](server/Guide.txt) · [Mises à jour](updates/README.md)
 

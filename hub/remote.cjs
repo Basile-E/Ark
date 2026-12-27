@@ -18,10 +18,10 @@ function request(url,key,{connectMs=6000,responseMs=30000}={}){
     req.once('socket',socket=>socket.once('connect',()=>{
       connected=true;
       clearTimeout(timer);
-      timer=setTimeout(()=>fail('Port joignable, mais réponse HTTP trop lente. Vérifie l’état de GameHub Server.'),responseMs);
+      timer=setTimeout(()=>fail('Port joignable, mais réponse HTTP trop lente. Vérifie l’état de Ark Server.'),responseMs);
     }));
     req.on('error',e=>{
-      if(e.code==='ECONNREFUSED')return fail('Connexion refusée. Vérifie que GameHub Server est ouvert et le réseau activé sur ce port.');
+      if(e.code==='ECONNREFUSED')return fail('Connexion refusée. Vérifie que Ark Server est ouvert et le réseau activé sur ce port.');
       if(e.code==='ENOTFOUND')return fail('Nom du serveur introuvable.');
       fail((connected?'Réponse interrompue':'Serveur inaccessible')+' ('+e.code+')');
     });
@@ -37,7 +37,7 @@ function request(url,key,{connectMs=6000,responseMs=30000}={}){
       res.on('end',()=>{
         clearTimeout(timer);
         let data;
-        try{data=JSON.parse(Buffer.concat(chunks).toString())}catch{return fail('Réponse incompatible avec GameHub. Vérifie le port.')}
+        try{data=JSON.parse(Buffer.concat(chunks).toString())}catch{return fail('Réponse incompatible avec Ark. Vérifie le port.')}
         resolve({status:res.statusCode,data});
       });
     });
@@ -46,7 +46,7 @@ function request(url,key,{connectMs=6000,responseMs=30000}={}){
 async function probe(address){
   const url=normalize(address);
   const {status,data}=await request(url,null,{responseMs:6000});
-  if(status===401&&data?.error==='Clé requise')return url.host+' · GameHub répond. Vérifie ensuite la clé avec « Voir le catalogue ».';
+  if(status===401&&data?.error==='Clé requise')return url.host+' · Ark répond. Vérifie ensuite la clé avec « Voir le catalogue ».';
   throw Error(url.host+' · Réponse inattendue. Vérifie le port.');
 }
 async function catalogue(address,key){

@@ -1,7 +1,7 @@
 const {app,BrowserWindow,dialog,ipcMain}=require('electron');
 const path=require('node:path');
 const {scan}=require('./catalog.cjs');
-app.setName('GameHub');
+app.setName('Ark');
 app.setPath('userData',path.join(app.getPath('appData'),'GameHub-Personal'));
 app.whenReady().then(async()=>{
   const win=new BrowserWindow({width:1240,height:820,minWidth:750,minHeight:500,backgroundColor:'#10141c',webPreferences:{preload:path.join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true}});
@@ -54,7 +54,7 @@ app.whenReady().then(async()=>{
   await win.loadFile(path.join(__dirname,'index.html'));
   if(process.argv.includes('--smoke')){
     const ok=await win.webContents.executeJavaScript("typeof window.hub.scan==='function' && !!document.querySelector('#choose').onclick");
-    console.log('GameHub renderer',ok);
+    console.log('Ark renderer',ok);
     app.exit(ok?0:1);
   }
 });
