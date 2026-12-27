@@ -1,0 +1,44 @@
+const {app,dialog}=require('electron');
+const path=require('node:path');
+const fs=require('node:fs/promises');
+const root=require('node:fs').mkdtempSync(path.join(app.getPath('temp'),'gh04-'));
+const set=app.setPath.bind(app);
+app.setPath=(k,v)=>set(k,k==='userData'?root:v);
+dialog.showOpenDialog=async()=>({canceled:false,filePaths:[root]});
+const deadline=setTimeout(()=>app.exit(2),25000);
+app.once('browser-window-created',(_,win)=>{
+  win.webContents.once('did-finish-load',async()=>{
+    try{
+      const api=await require('../server/api.cjs').create(root,0);
+      const dir=path.join(root,'Test');
+      await fs.mkdir(dir);
+      await fs.writeFile(path.join(dir,'Demo.exe'),'fichier inerte');
+      await fs.writeFile(path.join(dir,'Archive.zip'),'non extrait');
+      const s=await api.change('add',dir);
+      for(const game of s.games)await api.change('share',game.id);
+      const result=await win.webContents.executeJavaScript(`(async()=>{
+        const wait=async fn=>{for(let i=0;i<100;i++){if(fn())return;await new Promise(r=>setTimeout(r,40))}throw Error(document.body.innerText)};
+        document.querySelector('#start').click();
+        document.querySelector('#address').value='${s.urls[0]}';
+        document.querySelector('#key').value='${s.key}';
+        document.querySelector('#probe').click();
+        await wait(()=>document.querySelector('#feedback').textContent.includes('répond'));
+        document.querySelector('#connect').click();
+        await wait(()=>document.querySelectorAll('.card').length===2);
+        for(const n of ['Archive','Demo']){
+          Array.from(document.querySelectorAll('.card')).find(el=>el.title===n).click();
+          document.querySelector('#detail .accent').click();
+          await wait(()=>!document.querySelector('#detail').open);
+        }
+        document.querySelector('[data-tab=queue]').click();
+        await wait(()=>document.querySelectorAll('article span').length===2&&Array.from(document.querySelectorAll('article span')).every(el=>el.textContent==='Terminé'));
+        document.querySelector('[data-tab=local]').click();
+        return Array.from(document.querySelectorAll('.caption small'),el=>el.textContent);
+      })()`);
+      console.log(result);
+      if(result.length!==2||!result.some(s=>s.includes('Installé'))||!result.some(s=>s.includes('Téléchargé')))throw Error('État incohérent');
+      await api.close();clearTimeout(deadline);app.exit(0);
+    }catch(e){console.error(e.message);app.exit(1)}
+  });
+});
+require('./main.cjs');

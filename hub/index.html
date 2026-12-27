@@ -1,0 +1,24 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'none'; style-src 'self' 'unsafe-inline'">
+<title>GameHub · Bibliothèque</title><link rel="stylesheet" href="style.css">
+<body><aside><strong><b>◈</b> GameHub</strong>
+<small>ESPACE PERSONNEL</small>
+<nav><button data-tab="all">Bibliothèque</button><button data-tab="local">Sur cet appareil</button><button data-tab="queue">Transferts <i id="count"></i></button></nav>
+<small>SOURCES</small>
+<button id="choose">＋ Dossier local</button><button id="import">＋ Jeu installé</button><button id="settings">Connexion serveur</button>
+<footer><span id="connection">○ Hors connexion</span><br>GameHub 0.5</footer></aside>
+<main><header><h1 id="heading">Bibliothèque</h1><input type="search" id="search" placeholder="Rechercher un jeu" aria-label="Rechercher un jeu"></header>
+<div id="status" role="status"></div>
+<section id="shelf"><div class="tools"><select id="filter" aria-label="État"><option>Tous les états</option><option>Disponible</option><option>Téléchargé</option><option>Installé</option><option>Catalogue</option><option>Détecté</option></select>
+<span id="total"></span><label><input id="auto" type="checkbox"> Fiches Steam automatiques</label></div>
+<div id="intro"><small>PREMIÈRE CONNEXION</small><h2>Retrouve tes jeux</h2><p>Connecte ton serveur GameHub pour télécharger tes jeux ou analyse un dossier de cet appareil.</p><button id="start" class="accent">Connecter le serveur</button> <button id="browse">Choisir un dossier</button></div>
+<div id="grid"></div></section>
+<section id="queue" hidden><p id="destination"></p><button id="change">Choisir la destination</button><div id="jobs"></div></section>
+</main>
+<dialog id="network"><form method="dialog"><button class="x">Fermer</button></form><small>GAMEHUB SERVER</small><h2>Connexion au serveur</h2>
+<label>Adresse du serveur<input id="address" value="127.0.0.1:47821"></label>
+<label>Clé d’accès<input id="key" type="password" placeholder="Clé du serveur"></label>
+<label><input id="remember" type="checkbox"> Mémoriser sur cet appareil</label>
+<p id="feedback" role="status">Utilise un réseau privé de confiance. La connexion HTTP est en clair.</p>
+<button id="connect" class="accent">Voir le catalogue</button> <button id="probe">Tester la connexion</button> <button id="forget">Oublier</button></dialog>
+<dialog id="detail"></dialog>
+<script src="queue.js"></script><script src="ui.js"></script></body></html>

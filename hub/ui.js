@@ -1,0 +1,190 @@
+const $=id=>document.getElementById(id),api=window.hub;
+const node=(tag,text,cls='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=text;return el};
+const msg=e=>e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/,'');
+function action(text,fn,cls=''){
+  const b=node('button',text,cls);
+  b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){alert(msg(e))}finally{b.disabled=false}};
+  return b;
+}
+let local=[],remote=[],scanned=[],tab='all',destination,host='',current=null;
+const covers=new Map(),looked=new Set();
+const queue=new Transfers(async job=>{
+  const result=await api.download(job.id,job.unzip,job.dest.token);
+  if(result)await refresh();
+  return result;
+},drawQueue);
+function all(){
+  const ids=new Set(local.map(g=>g.id).filter(Boolean));
+  return [...local,...remote.filter(g=>!ids.has(g.id)),...scanned];
+}
+function state(g){return g.root?(g.exe?'Installé':'Téléchargé'):g.shared?'Disponible':g.id?'Catalogue':'Détecté'}
+function art(g){
+  const n=node('div','','art'),m=covers.get(g.name);
+  if(m?.image){const img=node('img','');img.alt='';img.src=m.image;n.append(img)}
+  else{
+    const hue=Array.from(g.name).reduce((a,c)=>(a*31+c.codePointAt(0))%360,180);
+    n.style.background='linear-gradient(130deg,hsl('+hue+' 47% 36%),hsl('+((hue+55)%360)+' 55% 18%))';
+    n.textContent=g.name.split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase();
+  }
+  return n;
+}
+function render(){
+  const q=$('search').value.toLowerCase(),list=all();
+  const shown=list.filter(g=>(tab!=='local'||g.root||!g.id)&&(!$('filter').selectedIndex||state(g)===$('filter').value)&&g.name.toLowerCase().includes(q));
+  $('total').textContent=shown.length+' jeu'+(shown.length===1?'':'s');
+  $('intro').hidden=!!list.length;
+  const grid=$('grid');grid.replaceChildren();
+  if(!shown.length&&list.length)grid.append(node('p','Aucun résultat dans cette vue.'));
+  for(const g of shown){
+    const card=action('',()=>details(g),'card'),cap=node('div','','caption');
+    card.title=g.name;card.dataset.title=g.name;
+    cap.append(node('span',g.name),node('small',state(g)+'  ·  '+(g.kind||'Windows')));
+    card.append(art(g),cap);grid.append(card);
+  }
+}
+function select(view){
+  tab=view;
+  document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);if(b.dataset.tab===tab)$('heading').textContent=b.firstChild.textContent});
+  $('queue').hidden=tab!=='queue';$('shelf').hidden=$('search').hidden=tab==='queue';
+  $('filter').selectedIndex=0;$('search').value='';render();drawQueue();
+}
+async function refresh(init=false){
+  const data=await api.list();local=data.games;
+  if(init&&data.address){
+    $('address').value=data.address;$('remember').checked=true;
+    if(data.stored)$('key').placeholder='Clé mémorisée';
+  }
+  render();populate();
+}
+let running=false;
+async function populate(){
+  if(running)return;
+  running=true;
+  try{
+    while(true){
+      const mode=$('auto').checked?'auto':'cache';
+      const g=all().find(g=>!covers.has(g.name)&&!looked.has(mode+g.name));
+      if(!g)break;
+      looked.add(mode+g.name);
+      try{
+        const m=await api.meta(g.name,mode);
+        if(m){
+          covers.set(g.name,m);
+          for(const el of document.querySelectorAll('.card'))if(el.dataset.title===g.name)el.querySelector('.art').replaceWith(art(g));
+          if($('detail').open&&current?.name===g.name&&!$('detail').querySelector('input[placeholder]')?.value)details(current);
+        }
+      }catch(e){$('status').textContent='Fiche indisponible pour '+g.name+' · '+msg(e)}
+      if(mode==='auto')await new Promise(r=>setTimeout(r,1600));
+    }
+  }finally{running=false}
+}
+$('auto').checked=localStorage.getItem('auto')==='yes';
+$('auto').onchange=()=>{
+  if($('auto').checked&&!confirm('Envoyer les titres des jeux à Steam pour rechercher les fiches et jaquettes ? Les résultats sont conservés sur cet appareil.'))$('auto').checked=false;
+  localStorage.setItem('auto',$('auto').checked?'yes':'no');populate();
+};
+async function pick(){
+  const dest=await api.destination();
+  if(dest)destination=dest;
+  drawQueue();return dest;
+}
+function details(g){
+  current=g;
+  const d=$('detail'),m=covers.get(g.name);
+  d.replaceChildren(action('Fermer',()=>d.close(),'x'),node('small',state(g).toUpperCase()+'  /  '+(g.kind||'Windows')),art(g),node('h2',m?.title||g.name));
+  if(m)d.append(node('p',[m.developer,m.date,m.genres].filter(Boolean).join(' · ')),node('p',m.description));
+  d.append(node('p',g.root||g.files?.join('\n')||''));
+  if(g.review)d.append(node('p','Regroupement à vérifier dans le dossier source.'));
+  if(g.root){
+    if(g.exe)d.append(action('Jouer',()=>api.play(local.findIndex(x=>x.root===g.root)),'accent'),node('p',g.exe));
+    d.append(action('Ouvrir le dossier',()=>api.manage(g.root,'open')),action('Associer un EXE',async()=>{
+      await api.manage(g.root,'select');await refresh();details(local.find(l=>l.root===g.root));
+    }),action('Retirer de la liste',async()=>{
+      if(confirm('Retirer ce jeu de la liste locale ? Les fichiers resteront sur le disque.')){
+        await api.manage(g.root,'remove');d.close();await refresh();
+      }
+    }));
+  }else if(g.shared){
+    const zip=node('input','');zip.type='checkbox';
+    if(['ZIP','7Z','RAR','RAR multivolume'].includes(g.kind)){
+      const label=node('label','');label.append(zip,g.kind==='ZIP'?' Extraire le ZIP':' Extraire avec 7-Zip installé');d.append(label,node('br',''));
+    }
+    const label=node('p',destination?.path||'Tu choisiras le dossier avant le premier transfert.');
+    d.append(label,action('Ajouter aux transferts',async()=>{
+      if(!destination&&!await pick())return;
+      queue.add({id:g.id,name:g.name,unzip:zip.checked,dest:destination});
+      d.close();$('status').textContent=g.name+' · ajouté aux transferts';
+    },'accent'),action('Changer le dossier',async()=>{if(await pick())label.textContent=destination.path}));
+  }else if(g.id)d.append(node('p','Active le partage sur le serveur puis recharge le catalogue.'));
+  d.append(node('hr',''));
+  const input=node('input','');input.placeholder='ID Steam (facultatif)';input.value=m?.id||'';
+  d.append(input,action('Rechercher sur Steam',async()=>{
+    if(!input.value&&!confirm('Rechercher le titre « '+g.name+' » sur Steam ?'))return;
+    const info=await api.meta(g.name,'manual',input.value.trim());
+    if(!info)throw Error('Pas de correspondance unique. Indique l’identifiant numérique du jeu sur Steam.');
+    covers.set(g.name,info);render();details(g);
+  }));
+  if(m)d.append(action('Retirer la fiche',async()=>{await api.meta(g.name,'clear');covers.delete(g.name);looked.add('auto'+g.name);render();details(g)}));
+  if(!d.open)d.showModal();
+}
+function drawQueue(){
+  $('count').textContent=queue.jobs.filter(j=>j.state!=='Terminé').length||'';
+  $('destination').textContent=destination?.path||'Choisis un dossier pour les prochains téléchargements.';
+  const jobs=$('jobs');jobs.replaceChildren();
+  if(!queue.jobs.length)jobs.append(node('p','Ajoute un jeu partagé depuis sa fiche dans la bibliothèque.'));
+  for(const j of queue.jobs){
+    const card=node('article','');
+    card.append(node('span',j.state),node('h2',j.name),node('p',j.output||j.dest.path));
+    if(j.error)card.append(node('p',msg(j.error)));
+    if(j===queue.active){
+      const bar=node('progress','');bar.max=1;bar.id='bar';
+      const info=node('p','Préparation…');info.id='progress';card.append(bar,info,action('Pause',()=>api.pause()));
+    }else{
+      if(['En pause','Erreur'].includes(j.state))card.append(action('Reprendre',()=>queue.resume(j)));
+      card.append(action('Retirer',()=>queue.remove(j)));
+    }
+    jobs.append(card);
+  }
+}
+api.progress(p=>{
+  const bar=$('bar');if(!bar)return;
+  bar.value=p.total?p.done/p.total:0;
+  $('progress').textContent=p.label+' · '+Math.floor(100*bar.value)+' % · '+(p.done/1048576).toFixed(1)+' / '+(p.total/1048576).toFixed(1)+' Mio · '+(p.speed/1048576).toFixed(1)+' Mio/s';
+});
+function locked(){return queue.jobs.some(j=>j.state!=='Terminé')}
+async function connect(test){
+  $('probe').disabled=$('connect').disabled=$('forget').disabled=true;
+  $('feedback').textContent='Connexion…';
+  try{
+    const address=$('address').value;
+    if(test){$('feedback').textContent=await api.probe(address);return}
+    if(locked())throw Error('Termine ou retire les transferts avant de changer de connexion.');
+    const data=await api.remote(address,$('key').value,$('remember').checked);
+    if($('remember').checked){$('key').value='';$('key').placeholder=(await api.list()).stored?'Clé mémorisée':'Clé du serveur'}
+    remote=data.games;host=data.folder;
+    $('connection').textContent='● '+host;
+    $('status').textContent=data.scanning?'Vérification en cours sur le serveur. Recharge ensuite le catalogue.':host+' · '+remote.length+' titres sur le serveur';
+    $('network').close();$('feedback').textContent='Catalogue chargé.';select('all');populate();
+  }catch(e){$('feedback').textContent=msg(e)}
+  finally{$('probe').disabled=$('connect').disabled=$('forget').disabled=false}
+}
+$('connect').onclick=()=>connect(false);$('probe').onclick=()=>connect(true);
+$('settings').onclick=$('start').onclick=()=>$('network').showModal();
+$('forget').onclick=async()=>{
+  if(locked()){$('feedback').textContent='Retire les transferts en cours avant de déconnecter le serveur.';return}
+  await api.forget();remote=[];$('key').value=$('address').value='';$('remember').checked=false;
+  $('key').placeholder='Clé du serveur';$('connection').textContent='○ Hors connexion';$('feedback').textContent='Connexion oubliée';$('status').textContent='';render();
+};
+$('choose').onclick=$('browse').onclick=async()=>{
+  try{const data=await api.scan();if(!data)return;scanned=data.games;$('status').textContent=data.folder+' · '+scanned.length+' éléments détectés';select('all');populate()}
+  catch(e){$('status').textContent=msg(e)}
+};
+$('import').onclick=async()=>{
+  try{if(await api.importGame()){await refresh();select('local')}}
+  catch(e){$('status').textContent=msg(e)}
+};
+$('address').oninput=()=>{$('key').value='';$('key').placeholder='Clé du serveur'};
+$('change').onclick=pick;
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>select(b.dataset.tab));
+$('search').oninput=$('filter').onchange=render;
+select('all');refresh(true);

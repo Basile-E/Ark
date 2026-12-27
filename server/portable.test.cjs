@@ -1,0 +1,34 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const {create}=require('./api.cjs');
+const {download}=require('../hub/download.cjs');
+const {members}=require('../hub/seven.cjs');
+const {candidates}=require('../hub/tree.cjs');
+test('Dossier portable, reprise du partage après redémarrage et révocation après modification',async t=>{
+  const dir=await fs.mkdtemp(path.join(require('node:os').tmpdir(),'gh3-'));
+  let api=await create(dir,0);
+  t.after(async()=>{await api.close();await fs.rm(dir,{recursive:true})});
+  const lib=path.join(dir,'Jeux');
+  const root=path.join(lib,'Démo');
+  const nested=path.join(root,'Assets','Maps','level.dat');
+  await fs.mkdir(path.dirname(nested),{recursive:true});
+  await fs.writeFile(nested,'abc');
+  await fs.writeFile(path.join(root,'Demo.exe'),'inert');
+  const {games:[game]}=await api.change('add',lib);
+  await api.change('share',game.id);
+  await api.close();
+  api=await create(dir,0);
+  const s=await api.change('scan');
+  assert(s.games[0].shared);
+  const dest=await download({id:game.id,address:s.urls[0],key:s.key,folder:dir,signal:new AbortController().signal,progress(){}});
+  assert.equal(await fs.readFile(path.join(dest,'Assets','Maps','level.dat'),'utf8'),'abc');
+  await fs.writeFile(nested,'changed');
+  assert(!(await api.change('scan')).games[0].shared);
+});
+test('Sélection du programme et validation de la liste 7-Zip',()=>{
+  assert.deepEqual(candidates(['setup.exe','Tool.exe','bin/Game.exe','unins.exe'],'Game'),['bin/Game.exe','Tool.exe']);
+  assert.equal(members('Path = bin\\game.exe\r\nSize = 42\r\n')[0].name,'bin/game.exe');
+  assert.throws(()=>members('Path = ../escape\nSize = 1'));
+});

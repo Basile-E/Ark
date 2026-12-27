@@ -1,0 +1,45 @@
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const {pipeline}=require('node:stream/promises');
+const {createHash}=require('node:crypto');
+const core=require('../electron/modules/downloads/privateSourceCore.js');
+
+function register(index,dir,g){
+  const id=createHash('sha256').update(JSON.stringify([dir,g.files])).digest('hex');
+  index.set(id,{dir,files:g.files,kind:g.kind,prefix:g.prefix,exe:g.exe,choices:g.choices||[],uncertain:g.uncertain,archiveExe:g.archiveExe});
+  return {id,name:g.name,kind:g.kind,review:g.review,library:path.basename(dir)};
+}
+async function resolveFile(entry,rel){
+  const file=await core.confined(entry.dir,rel);
+  const st=await fs.stat(file);
+  if(!st.isFile()||file!==path.resolve(entry.dir,rel))throw Error('Fichier modifié ou lien symbolique');
+  return {file,size:st.size,mtime:st.mtimeMs};
+}
+async function prepare(entry){
+
+  const files=[];
+  for(const rel of entry.files){
+    const info=await resolveFile(entry,rel);
+    files.push({rel,size:info.size,mtime:info.mtime,name:core.relativePath(rel.split(path.sep).slice(entry.kind==='Dossier portable'?entry.prefix:rel.split(path.sep).length-1).join('/')),sha256:await core.checksum(info.file)});
+  }
+  entry.ready=files;
+}
+async function serve(index,req,res,reply){
+  const m=/^\/api\/packages\/([a-f0-9]{64})(?:\/(\d+))?$/.exec(req.url);
+  const entry=m&&index.get(m[1]);
+  if(!entry?.ready)return reply(404,{error:'Paquet non partagé'});
+  if(!m[2])return reply(200,{executable:entry.kind==='Dossier portable'?entry.ready.find(f=>f.rel===entry.selected)?.name:undefined,files:entry.ready.map(({name,size,sha256})=>({name,size,sha256}))});
+  const item=entry.ready[Number(m[2])];
+  if(!item)return reply(404,{});
+  const info=await resolveFile(entry,item.rel);
+  if(info.size!==item.size||info.mtime!==item.mtime)return reply(409,{error:'Actualiser le partage'});
+  const range=req.headers.range;
+  const start=range?Number(/^bytes=(\d+)-$/.exec(range)?.[1]):0;
+  if(range&&(!Number.isSafeInteger(start)||start>=item.size))return reply(416,{});
+  const handle=await fs.open(info.file,'r');
+  res.writeHead(range?206:200,{'Content-Type':'application/octet-stream','Cache-Control':'no-store',
+    'Accept-Ranges':'bytes','Content-Length':item.size-start,
+    ...(range?{'Content-Range':'bytes '+start+'-'+(item.size-1)+'/'+item.size}:{})});
+  await pipeline(handle.createReadStream({start}),res);
+}
+module.exports={register,prepare,serve};

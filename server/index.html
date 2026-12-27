@@ -1,0 +1,18 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; connect-src 'none'">
+<title>GameHub Server</title>
+<style>
+*{box-sizing:border-box}body{background:#10141c;color:#f1f5ff;font:15px system-ui;margin:0 auto;padding:32px 5%;max-width:1250px}header,section,article{display:flex;align-items:center;gap:12px;flex-wrap:wrap}strong{font-size:21px;margin-right:auto}b,small{color:#77efd0}small{font-size:14px}section{margin:28px 0;background:linear-gradient(115deg,#19253a,#163738);border-radius:16px;padding:24px}h1{font-size:38px;margin:0 12px 0 0}h2{font-size:18px;margin:24px 0 12px}button,input{font:inherit;border:0;background:#29384d;color:white;padding:10px 14px;border-radius:9px}button{cursor:pointer}button:hover{background:#425474}button:disabled{opacity:.55}#add{background:#79efd1;color:#102624;font-weight:600}article{padding:10px 0;border-bottom:1px solid #283342}span{flex:1;overflow-wrap:anywhere}p{color:#acbbd1;line-height:1.55}#errors{color:#ffd39e;white-space:pre-wrap}code{display:block;color:#89e1cc;margin:6px 0}input{width:100%}
+#games p{margin:4px 0;font-size:13px}#games code,dialog code{overflow-wrap:anywhere;user-select:all;color:#b8cce1}#games span{min-width:250px}#games b{font-size:17px;color:white}#games article{padding:18px 0}
+.selected{background:#78e6cf;color:#11252a}.selected:hover{background:#94efdd}#query{margin-top:14px}
+dialog{background:#172231;color:white;width:min(760px,93%);border:1px solid #425570;border-radius:16px;padding:24px}dialog::backdrop{background:#070913bc}
+select,dialog input{width:100%;margin:8px 0 18px;font:inherit;background:#253349;color:white;padding:10px;border-radius:8px}
+</style>
+<header><strong><b>◈</b> GameHub Server <small>0.5</small></strong><small id="status">Démarrage…</small><button id="scan">Actualiser la bibliothèque</button> <button id="update" title="Choisir le ZIP d’une version plus récente">Mettre à jour le serveur</button></header>
+<section><h1 id="total">—</h1><span id="counts">Catalogue</span><button id="add">+ Ajouter un dossier</button></section>
+<h2>Bibliothèques</h2><div id="folders"></div><p id="errors" role="alert"></p>
+<h2>Connexion au launcher</h2><div id="urls"></div><p>Le mode réseau partage les titres sur toutes les interfaces IPv4. Utilise-le uniquement sur un réseau privé de confiance. La clé circule en HTTP non chiffré.</p>
+<button id="lan"></button> <button id="copy">Copier la clé</button> <button id="rotate">Renouveler la clé</button>
+<h2>Catalogue</h2><p>Partager autorise le téléchargement des fichiers sélectionnés. Les partages sont conservés après vérification au démarrage. Pour un dossier portable, tous les fichiers ordinaires des sous-dossiers sont inclus.</p><button id="found">Jeux reconnus</button> <button id="review">À vérifier</button>
+<dialog id="editor"><h2>Identifier le jeu</h2><label>Nom du jeu<input maxlength="250" id="title"></label><label id="exeField">Programme principal<select id="exe"></select></label><p>Fichier source</p><code id="source"></code><p>La validation ajoute ce titre au catalogue. Le partage des fichiers reste séparé.</p><button class="selected" id="submit">Enregistrer</button> <button id="cancel">Annuler</button></dialog>
+<input placeholder="Rechercher un jeu ou un chemin"  type="search" id="query"><div id="games"></div>
+<script src="ui.js"></script></html>

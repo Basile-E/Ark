@@ -1,0 +1,26 @@
+# Ark • GameHub
+
+Serveur et launcher personnels pour distribuer des jeux depuis une bibliothèque locale ou un NAS. L’application Windows conserve son nom GameHub afin de retrouver les profils existants.
+
+[Versions Windows](https://github.com/Basile-E/Ark/releases) · [Guide du serveur et du launcher](server/Guide.txt) · [Mises à jour](updates/README.md)
+
+## Organisation
+
+- `server/` contient le serveur Electron, le scanner, l’API et la préparation des mises à jour.
+- `hub/` contient le launcher, le gestionnaire de transferts et la bibliothèque.
+- `electron/modules/downloads/` contient le module de transfert réutilisé depuis [Ascendara](https://github.com/Ascendara/ascendara/tree/857a7f8377499a9adc1ff10ccb839fd54ddd8dbb). La licence MIT de ce composant est conservée dans [LICENSE-Ascendara.txt](LICENSE-Ascendara.txt).
+- `updates/` contient les manifestes, empreintes et notes par version. Les ZIP sont hébergés dans GitHub Releases.
+
+## Développement
+
+Avec Node 24, npm et Python 3, depuis la racine du dépôt, sous macOS ou Linux :
+
+```sh
+npm ci --prefix hub
+node --test --test-timeout=20000 server/*.test.cjs hub/*.test.cjs tests/privateSourceShared.test.cjs
+hub/node_modules/.bin/electron server
+# Dans un second terminal
+hub/node_modules/.bin/electron hub
+```
+
+Sous Windows, utiliser les fichiers de la version portable après extraction complète. Le serveur utilise HTTP sur un réseau privé de confiance. Les identifiants et les jeux restent hors du dépôt.

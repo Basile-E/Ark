@@ -1,0 +1,94 @@
+GameHub Server 0.5 — Windows x64 portable
+
+Extraire tout le ZIP. Garder les fichiers ensemble.
+Lancer GameHub Server.exe et ajouter un dossier parent de jeux.
+Le scan se fait au démarrage ou avec Actualiser. Retirer un dossier ne supprime aucun fichier.
+Laisser la fenêtre ouverte. La réduire est possible. La fermer arrête le serveur.
+
+Sur le même PC, ouvrir GameHub Launcher.cmd et garder http://127.0.0.1:47821.
+Copier la clé dans le serveur, la coller dans le launcher et cliquer sur Voir le catalogue.
+Pour un autre PC, extraire aussi le ZIP sur ce PC. Activer le réseau sur le serveur et utiliser
+son adresse IPv4 locale dans le launcher. Utiliser uniquement un réseau privé de confiance.
+Le partage HTTP est en clair sur toutes les interfaces IPv4. Ne pas exposer le port sur Internet.
+Le mode réseau persiste au redémarrage. Pour le couper, cliquer sur Désactiver le réseau.
+Renouveler la clé invalide la précédente. Les dossiers et la clé sont dans
+%APPDATA%\GameHub-Server\server.json sur le serveur.
+
+API en lecture seule : GET /api/games avec l’en-tête Authorization: Bearer <clé>.
+Le serveur présente les titres à tous les détenteurs de la clé. Pour autoriser un transfert,
+cliquer sur Partager dans le catalogue et vérifier la liste. Attendre la préparation SHA-256.
+Les partages de cette version persistent après redémarrage. Le serveur relit les fichiers
+partagés pour vérifier leur empreinte. Cette opération peut prendre du temps.
+Un changement de contenu ou de liste de fichiers demande un nouveau partage.
+Un dossier portable inclut les fichiers ordinaires des sous-dossiers, y compris les fichiers cachés.
+Vérifier la liste avant de partager. Liens symboliques et dossiers vides ne sont pas copiés.
+Sur le client, cliquer à nouveau sur Voir le catalogue et déplier le jeu. Choisir Télécharger.
+Choisir un dossier parent sur un disque NTFS hors de la bibliothèque partagée. Un dossier
+GameHub-… est créé. Pour reprendre après une pause, choisir à nouveau le même parent.
+Les fichiers sont vérifiés avant publication. Cocher Mémoriser la connexion avant de se connecter
+pour conserver l’adresse et la clé protégée par Windows sur cet appareil. Au démarrage suivant,
+cliquer sur Voir le catalogue sans ressaisir la clé. Oublier efface les données de connexion.
+Extraction optionnelle des ZIP simples dans un sous-dossier Extrait-… ; garder de l’espace libre.
+Une extraction interrompue peut laisser un sous-dossier incomplet. Les autres formats restent bruts.
+Pour les archives RAR et 7z sans mot de passe, installer 7-Zip x64 sur le poste client dans
+Program Files. Cocher Extraire avant le transfert. L’extraction vérifie les chemins et traite
+les fichiers individuellement, ce qui peut être lent sur les grosses archives solidaires.
+
+Les jeux portables ou extraits avec EXE détecté apparaissent dans Mes jeux sur cet appareil.
+Jouer propose un fichier à confirmer. Choisir uniquement un programme de confiance.
+Cette opération reste locale et fonctionne sans serveur. Les installateurs restent manuels.
+Sur Windows, le bouton Jouer ouvre une sélection de fichier avant chaque démarrage.
+Le transfert ne recrée pas les dépendances, les clés de registre ni les licences d’un jeu.
+Version expérimentale non signée par le projet. Ne pas contourner les avertissements système.
+
+Contient du code Ascendara par tagoWorks. Voir LICENSE-Ascendara.txt et les licences Electron.
+
+Diagnostic de connexion intégré depuis la version 0.3.1
+Le nouveau launcher fonctionne avec le serveur 0.3. Sur le PC client, indiquer l’adresse IPv4
+actuellement affichée par le serveur et cliquer sur Tester la connexion. Le test ne transmet
+aucune clé. Une réponse « GameHub répond » confirme que le service est accessible.
+Le client attend 6 secondes pour ouvrir la connexion puis 30 secondes pour lire le catalogue.
+La version 0.3.1 du serveur indique également si le catalogue est encore en cours d’analyse.
+
+Version 0.4 — Launcher
+Ouvrir Connexion serveur. Le bouton Tester la connexion ne transmet aucune clé.
+Cliquer sur Voir le catalogue. La connexion à un serveur 0.3 reste possible.
+Dossier local affiche les fichiers détectés. Jeu installé ajoute un EXE choisi sur ce PC.
+Pour télécharger, ouvrir la fiche d’un jeu partagé et choisir Ajouter aux transferts.
+Le premier transfert demande un dossier. Pour les suivants, changer au besoin ce dossier.
+La file reste en mémoire pendant la session. Si tu fermes le client, ajoute à nouveau le jeu
+avec le même dossier parent pour reprendre les fichiers partiels.
+Les téléchargements sont séquentiels. Une erreur ou une pause laisse passer le jeu suivant.
+
+Disponible signifie que le serveur autorise le téléchargement. Catalogue indique un titre
+sans autorisation de transfert. Détecté correspond à un scan local. Téléchargé indique un
+paquet local sans programme associé. Installé signifie qu’un EXE a été détecté ou choisi,
+sans garantie de fonctionnement. Les installateurs restent manuels. Ouvrir le dossier
+permet d’accéder aux fichiers. Après installation, choisir Associer un EXE.
+Retirer de la liste conserve tous les fichiers. Les dossiers locaux restent accessibles hors ligne.
+
+Les fiches automatiques sont facultatives. En les activant, les titres sont envoyés à Steam.
+GameHub accepte les correspondances uniques et conserve les données localement par titre.
+Pour corriger ou compléter une fiche, saisir son ID Steam numérique sur la fiche du jeu.
+Les jaquettes en cache restent visibles après désactivation. Retirer la fiche efface son cache.
+
+Version 0.5 — Serveur
+Actualiser la bibliothèque relance l’analyse. Un dossier de jeu peut contenir des archives,
+des outils annexes et plusieurs exécutables. Le serveur recherche le programme principal
+dans les sous-dossiers usuels et lit les manifestes Steam présents dans la racine analysée.
+Les ZIP isolés sont examinés sans extraction. Le chemin interne est indiqué séparément.
+Pour les autres archives, seul le chemin réel du paquet est disponible avant extraction.
+Les chemins absolus restent côté serveur. Les clients reçoivent le chemin relatif du programme
+dans les dossiers portables partagés, afin de le retrouver sur leur propre disque.
+
+Utiliser Modifier pour préciser le titre et sélectionner l’EXE dans la liste des candidats.
+Dans À vérifier, identifier les paquets incertains pour les publier au catalogue.
+La validation ne partage pas les fichiers. Vérifier la liste avant de cliquer sur Partager.
+Si le contenu change, le jeu peut recevoir un nouvel identifiant et nécessiter une nouvelle validation.
+Les anciennes autorisations ne sont pas étendues automatiquement aux dossiers regroupés.
+
+Mettre à jour le serveur prépare une version ultérieure à partir d’un ZIP GameHub local
+non signé. Utiliser uniquement une archive obtenue auprès d’une source de confiance.
+L’extraction crée un nouveau dossier et ne remplace jamais la version en cours.
+Après vérification, fermer le serveur et ouvrir le nouvel EXE depuis le dossier indiqué.
+Ne pas extraire dans la bibliothèque de jeux. Une archive invalide peut laisser un dossier de préparation.

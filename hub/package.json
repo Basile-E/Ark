@@ -1,0 +1,17 @@
+{
+  "name": "gamehub-personal",
+  "productName": "GameHub",
+  "private": true,
+  "version": "0.5.0",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test catalog.test.cjs"
+  },
+  "devDependencies": {
+    "electron": "40.6.0"
+  },
+  "dependencies": {
+    "yauzl": "2.10.0"
+  }
+}

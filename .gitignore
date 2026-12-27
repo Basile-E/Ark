@@ -1,0 +1,12 @@
+node_modules/
+.env*
+*.zip
+*.exe
+*.log
+*.tmp
+*.part
+.DS_Store
+__pycache__/
+dist/
+server.json
+personal.json

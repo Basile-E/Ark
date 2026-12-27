@@ -1,0 +1,85 @@
+const el=id=>document.getElementById(id);
+let busy=false,games=[];
+function node(tag,text){const n=document.createElement(tag);n.textContent=text;return n}
+let review=false,limit=100;
+function show(){
+  const q=el('query').value.toLowerCase();
+  const matches=games.filter(g=>g.uncertain===review&&[g.name,g.executable,g.source].some(s=>s?.toLowerCase().includes(q)));
+  el('found').textContent='Jeux reconnus ('+games.filter(g=>!g.uncertain).length+')';
+  el('review').textContent='À vérifier ('+games.filter(g=>g.uncertain).length+')';
+  el('found').classList.toggle('selected',!review);
+  el('review').classList.toggle('selected',review);
+  el('games').replaceChildren();
+  if(!matches.length)el('games').append(node('p',review?'Aucun élément en attente.':'Aucun jeu reconnu ici. Consulte les fichiers à vérifier.'));
+  for(const g of matches.slice(0,limit)){
+    const row=node('article',''),info=node('span','');
+    const line=node('code',g.executable||g.source);
+    info.append(node('b',g.name),node('p',g.kind+' · '+g.members.length+' fichier(s)'+(g.shared?' · Partagé':'')),line);
+    if(g.archiveExe)info.append(node('small','Dans le ZIP · '+g.archiveExe));
+    const copy=node('button','Copier le chemin');
+    copy.onclick=async()=>{await navigator.clipboard.writeText(line.textContent);copy.textContent='Copié'};
+    const modify=node('button',g.uncertain?'Identifier':'Modifier');
+    modify.onclick=()=>{
+      el('title').value=g.name;
+      el('exe').replaceChildren();
+      for(const path of g.choices){
+        const option=node('option',path);
+        option.value=path;
+        option.selected=path===g.executable;
+        el('exe').append(option);
+      }
+      el('exeField').hidden=!g.choices.length;
+      el('source').textContent=g.source;
+      el('submit').onclick=()=>{
+        if(!el('title').value.trim())return;
+        el('editor').close();
+        review=false;
+        run('edit',{id:g.id,name:el('title').value,exe:el('exe').value});
+      };
+      el('editor').showModal();
+    };
+    row.append(info,copy,modify);
+    if(!g.uncertain){
+      const toggle=node('button',g.shared?'Ne plus partager':'Partager');
+      toggle.onclick=()=>{
+        if(g.shared||confirm('Partager les '+g.members.length+' fichiers avec les détenteurs de la clé ?\n'+g.members.join('\n')))run('share',g.id);
+      };
+      row.append(toggle);
+    }
+    for(const b of row.querySelectorAll('button'))b.disabled=busy;
+    el('games').append(row);
+  }
+  if(matches.length>limit){
+    const more=node('button','Afficher la suite');
+    more.onclick=()=>{limit+=100;show()};
+    el('games').append(more);
+  }
+}
+el('found').onclick=()=>{review=false;limit=100;show()};
+el('review').onclick=()=>{review=true;limit=100;show()};
+el('cancel').onclick=()=>el('editor').close();
+async function run(action,value){
+  busy=true;el('status').textContent=action==='share'?'Préparation du partage…':'Mise à jour…';
+  document.querySelectorAll('button').forEach(b=>b.disabled=true);
+  try{
+    const s=await window.server.run(action,value);
+    el('status').textContent=action==='copy'?'Clé copiée':s.lan?'● Réseau activé':'● Sur ce PC uniquement';
+    el('total').textContent=s.games.filter(g=>!g.uncertain).length+' jeux';
+    el('counts').textContent=s.games.filter(g=>g.uncertain).length+' à vérifier';
+    el('lan').textContent=s.lan?'Désactiver le réseau':'Activer le réseau local';
+    el('urls').replaceChildren(...s.urls.map((u,i)=>node('code',u+(i?'  ·  Réseau possible':'  ·  Ce PC uniquement'))));
+    el('errors').textContent=s.errors.join('\n');
+    el('folders').replaceChildren();
+    if(!s.folders.length)el('folders').append(node('p','Ajoute un dossier de jeux pour commencer. Les fichiers restent à leur emplacement.'));
+    for(const f of s.folders){
+      const row=node('article',''),remove=node('button','Retirer du catalogue');
+      remove.onclick=()=>run('remove',f);
+      row.append(node('span',f),remove);el('folders').append(row);
+    }
+    games=s.games;show();window.server.ready();
+  }catch(e){el('errors').textContent=e.message;el('status').textContent='Erreur'}
+  finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false)}
+}
+for(const a of ['update','add','scan','lan','copy','rotate'])el(a).onclick=()=>run(a);
+el('query').oninput=show;
+run('scan');

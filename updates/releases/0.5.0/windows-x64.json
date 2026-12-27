@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "channel": "stable",
+  "platform": "win32",
+  "arch": "x64",
+  "version": "0.5.0",
+  "repository": "Basile-E/Ark",
+  "tag": "v0.5.0",
+  "asset": "GameHub-0.5-Windows-x64.zip",
+  "size": 149701772,
+  "sha256": "80ca86dd7eb2d9d27ae7fc9ac1d07b79e1cec9c23c8e576f4c706a9bef7d4d27",
+  "release": "https://github.com/Basile-E/Ark/releases/tag/v0.5.0",
+  "notes": "updates/releases/0.5.0/notes.md"
+}
