@@ -12,7 +12,7 @@ test('Release stable et contrôle du canal, du tag, du dépôt et du SHA-256',()
   for(const diff of [{platform:'linux'},{tag:'v0.8.0'},{repository:'Other/Ark'},{sha256:'0'.repeat(64)},{channel:'beta'}])
     assert.throws(()=>validate(release,{...m,...diff}));
 });
-test('La redirection du CDN ne reçoit pas le jeton',async t=>{
+test('Release, manifeste et CDN sans authentification',async t=>{
   const original=global.fetch;
   t.after(()=>{global.fetch=original});
   global.fetch=async (url,options)=>{
@@ -20,10 +20,10 @@ test('La redirection du CDN ne reçoit pas le jeton',async t=>{
       assert.equal(options.headers,undefined);
       return Response.json(m);
     }
-    assert.equal(options.headers.Authorization,'Bearer test');
+    assert.equal(new Headers(options.headers).has('authorization'),false);
     return url.endsWith('latest')?Response.json(release):Response.redirect('https://release-assets.githubusercontent.com/asset',302);
   };
-  assert.equal((await check('test')).assetId,10);
+  assert.equal((await check()).assetId,10);
 });
 test('Contrôle avant extraction des octets reçus',async t=>{
   const root=await fs.mkdtemp(path.join(require('node:os').tmpdir(),'ark-test-'));
@@ -32,4 +32,22 @@ test('Contrôle avant extraction des octets reçus',async t=>{
     const done=verified([Buffer.from(input)],path.join(root,input),m,()=>{});
     if(input==='abc')await done;else await assert.rejects(done);
   }
+});
+test('Le ZIP est téléchargé sans clé puis vérifié avant préparation',async t=>{
+  const original=global.fetch;
+  const update=require('./update.cjs');
+  const stage=update.stage;
+  const root=await fs.mkdtemp(path.join(require('node:os').tmpdir(),'ark-public-'));
+  t.after(async()=>{global.fetch=original;update.stage=stage;await fs.rm(root,{recursive:true})});
+  global.fetch=async (url,options)=>{
+    assert.equal(url,'https://api.github.com/repos/Basile-E/Ark/releases/assets/10');
+    assert.equal(new Headers(options.headers).has('authorization'),false);
+    return new Response('abc');
+  };
+  update.stage=async(file,dir,current,expected)=>{
+    assert.equal(await fs.readFile(file,'utf8'),'abc');
+    assert.equal(expected,m.version);
+    return expected;
+  };
+  assert.equal(await require('./releases.cjs').download(validate(release,m),root,()=>{}),m.version);
 });

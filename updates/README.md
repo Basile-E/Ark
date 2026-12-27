@@ -6,9 +6,9 @@ La branche main contient le [manifeste stable Windows x64](channels/stable/windo
 
 Extraire la version 0.6 dans un nouveau dossier, puis ouvrir Ark Server.exe et Ark.exe. Le programme de mise à jour 0.5 vérifiait les anciens noms de fichiers.
 
-## Mises à jour à partir de la version 0.6
+## Mises à jour à partir de la version 0.6.1
 
-Ouvrir Mises à jour dans Ark Server. Pour la vérification directe, utiliser un jeton GitHub limité à Basile-E/Ark avec la permission Contents en lecture seule. La requête cible la dernière release stable publiée et télécharge son manifeste windows-x64.json. Le jeton reste en mémoire pendant l’opération et ne suit pas les redirections vers les fichiers. Le téléchargement direct compare le tag, la plateforme, la taille et le SHA-256. L’application prépare les fichiers dans un nouveau dossier, sans exécution automatique.
+Depuis la version 0.6.0, télécharger le ZIP 0.6.1 puis choisir « Mises à jour » et « Choisir un ZIP local ». Dès la version 0.6.1, cliquer sur « Vérifier sur GitHub » pour consulter la dernière version stable publique sans jeton GitHub. La clé du réseau local reste nécessaire pour connecter Ark à Ark Server. Le téléchargement direct compare le tag, la plateforme, la taille et le SHA-256. L’application prépare les fichiers dans un nouveau dossier, sans exécution automatique.
 
 Pour passer par le navigateur, utiliser Voir les versions, vérifier l’empreinte du ZIP avec Get-FileHash et SHA256SUMS, puis Choisir un ZIP local. L’empreinte seule ne prouve pas l’origine du paquet. Le ZIP local ne fait pas l’objet de la comparaison automatique avec GitHub. Les versions restent non signées.
 

@@ -3,12 +3,12 @@
   "channel": "stable",
   "platform": "win32",
   "arch": "x64",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "repository": "Basile-E/Ark",
-  "tag": "v0.6.0",
-  "asset": "Ark-0.6-Windows-x64.zip",
-  "size": 248513316,
-  "sha256": "1af60191c023c644d372edbdb29a282d5d840e5966acc04277ebd57065aa677e",
-  "release": "https://github.com/Basile-E/Ark/releases/tag/v0.6.0",
-  "notes": "updates/releases/0.6.0/notes.md"
+  "tag": "v0.6.1",
+  "asset": "Ark-0.6.1-Windows-x64.zip",
+  "size": 248512947,
+  "sha256": "28aaf2494d2c0064ed3abfd713537be13f196cd5827c993de5f46e3c4417ab55",
+  "release": "https://github.com/Basile-E/Ark/releases/tag/v0.6.1",
+  "notes": "updates/releases/0.6.1/notes.md"
 }

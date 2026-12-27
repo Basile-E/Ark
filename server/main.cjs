@@ -11,19 +11,18 @@ else app.whenReady().then(async()=>{
   win.webContents.on('will-navigate',e=>e.preventDefault());
   const releases=require('./releases.cjs');
   let updating=false;
-  ipcMain.handle('online',async(_,raw)=>{
+  ipcMain.handle('online',async()=>{
     if(updating)throw Error('Vérification déjà en cours.');
     updating=true;
     try{
-      const token=raw.trim();
-      const m=await releases.check(token);
+      const m=await releases.check();
       if(!m.available)return 'Ark Server '+require('./update.cjs').version+' est à jour.';
       const answer=await dialog.showMessageBox(win,{buttons:['Annuler','Télécharger'],defaultId:0,cancelId:0,
         message:'Ark '+m.version+' est disponible',detail:'Télécharger Ark Server et Ark ('+Math.ceil(m.size/1048576)+' Mio) et les préparer dans un nouveau dossier ? La version actuelle sera conservée.'});
       if(answer.response!==1)return 'Téléchargement annulé.';
       const target=await dialog.showOpenDialog(win,{title:'Choisir la destination',properties:['openDirectory','createDirectory']});
       if(target.canceled)return 'Téléchargement annulé.';
-      const next=await releases.download(token,m,target.filePaths[0],n=>win.webContents.send('update-progress',n));
+      const next=await releases.download(m,target.filePaths[0],n=>win.webContents.send('update-progress',n));
       await require('electron').shell.openPath(next.root);
       return 'Version '+next.version+' vérifiée. Ferme les applications puis ouvre Ark Server.exe et Ark.exe dans '+next.root;
     }finally{updating=false}

@@ -27,13 +27,19 @@ test('Partage explicite, pause, reprise, ZIP et BIN',async t=>{
   const range=await fetch(endpoint+'/0',{headers:{...headers,Range:'bytes=4999998-'}});
   assert.equal(range.status,206);
   assert.equal((await range.arrayBuffer()).byteLength,2);
+  // The progress callback can fire before the first write reaches the disk.
+  // Seed a completed prefix to test pause and resume independently of disk timing.
+  const manifest=await (await fetch(endpoint,{headers})).json();
+  const tag=require('node:crypto').createHash('sha256').update(JSON.stringify(manifest.files)).digest('hex').slice(0,16);
+  const dest=path.join(dir,'GameHub-'+tag);
+  await fs.mkdir(dest);
+  await fs.writeFile(path.join(dest,'setup.exe.part'),bytes.subarray(0,65536));
   const ctrl=new AbortController();
   const opts={address:url,id,key,folder:dir,signal:ctrl.signal,progress:e=>{if(e.done>0)setImmediate(()=>ctrl.abort())}};
   await assert.rejects(download(opts),{name:'AbortError'});
-  const dest=path.join(dir,(await fs.readdir(dir)).find(n=>n.startsWith('GameHub-')));
   const part=path.join(dest,'setup.exe.part');
   const partial=await fs.stat(part);
-  assert(partial.size>0&&partial.size<bytes.length);
+  assert(partial.size>=65536&&partial.size<bytes.length);
   opts.signal=new AbortController().signal;opts.progress=()=>{};
   const out=await download(opts);
   assert((await fs.readFile(path.join(out,'setup.exe'))).equals(bytes));

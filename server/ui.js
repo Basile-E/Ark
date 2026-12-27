@@ -84,18 +84,14 @@ for(const a of ['add','scan','lan','copy','rotate'])el(a).onclick=()=>run(a);
 el('query').oninput=show;
 run('scan');
 el('update').onclick=()=>el('updates').showModal();
-el('updates').onclose=()=>{el('access').value=''};
 el('dismiss').onclick=()=>el('updates').close();
 el('page').onclick=()=>window.server.page();
 el('offline').onclick=()=>{el('updates').close();run('update')};
 window.server.progress(n=>{el('notice').textContent=n==='extract'?'SHA-256 vérifié. Extraction…':'Téléchargement · '+n+' %'});
 el('online').onclick=async()=>{
-  const token=el('access').value.trim();
-  if(!token){el('notice').textContent='Indique un jeton de lecture ou utilise « Voir les versions ».';return}
-  el('access').value='';
   el('notice').textContent='Vérification sur GitHub…';
   el('online').disabled=el('offline').disabled=true;
-  try{el('notice').textContent=await window.server.online(token)}
+  try{el('notice').textContent=await window.server.online()}
   catch(e){el('notice').textContent=e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/,'')}
   finally{el('online').disabled=el('offline').disabled=false}
 };
